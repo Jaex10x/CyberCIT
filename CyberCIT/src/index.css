@@ -1,0 +1,140 @@
+/* ==========================================================================
+   Design tokens. Every color comes from the brand palette:
+   #142B4A navy · #2563EB blue · #38BDF8 sky · #F1F5F9 slate · #FFFFFF white · #16A34A green
+   Tints and shades are mixed from those six, never introduced separately.
+   ========================================================================== */
+:root {
+  --navy: #142b4a;
+  --blue: #2563eb;
+  --sky: #38bdf8;
+  --slate: #f1f5f9;
+  --white: #ffffff;
+  --green: #16a34a;
+  /* Functional only: failed auto-grader test cases. */
+  --danger: #dc2626;
+
+  /* Text */
+  --text: var(--navy);
+  --text-muted: color-mix(in srgb, var(--navy) 74%, var(--white));
+  --text-subtle: color-mix(in srgb, var(--navy) 56%, var(--white));
+
+  /* Lines */
+  --border: color-mix(in srgb, var(--navy) 11%, var(--white));
+  --border-strong: color-mix(in srgb, var(--navy) 19%, var(--white));
+
+  /* Tints / shades */
+  --blue-tint: color-mix(in srgb, var(--blue) 8%, var(--white));
+  --blue-line: color-mix(in srgb, var(--blue) 24%, var(--white));
+  --blue-deep: color-mix(in srgb, var(--blue) 82%, var(--navy));
+  --sky-tint: color-mix(in srgb, var(--sky) 15%, var(--white));
+  --sky-line: color-mix(in srgb, var(--sky) 45%, var(--white));
+  --sky-deep: color-mix(in srgb, var(--sky) 55%, var(--navy));
+  --green-tint: color-mix(in srgb, var(--green) 9%, var(--white));
+  --green-line: color-mix(in srgb, var(--green) 32%, var(--white));
+  --green-deep: color-mix(in srgb, var(--green) 82%, var(--navy));
+  --navy-tint: color-mix(in srgb, var(--navy) 6%, var(--white));
+  --navy-line: color-mix(in srgb, var(--navy) 16%, var(--white));
+  --navy-deep: color-mix(in srgb, var(--navy) 80%, black);
+  --danger-tint: color-mix(in srgb, var(--danger) 6%, var(--white));
+  --danger-line: color-mix(in srgb, var(--danger) 30%, var(--white));
+
+  /* Type */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Shape & depth */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --shadow-sm: 0 1px 2px rgb(20 43 74 / 0.06);
+  --shadow: 0 14px 32px -16px rgb(20 43 74 / 0.22), 0 2px 6px rgb(20 43 74 / 0.04);
+  --shadow-lg: 0 32px 64px -28px rgb(20 43 74 / 0.32), 0 4px 12px rgb(20 43 74 / 0.05);
+
+  --container: 1200px;
+  --header-h: 84px;
+  /* Light-blue band shared by the navbar and the top of the hero. */
+  --nav-bg: color-mix(in srgb, var(--sky) 11%, var(--white));
+
+  color-scheme: light;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--white);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 16px);
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+svg {
+  flex: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--sky-tint);
+  color: var(--navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
