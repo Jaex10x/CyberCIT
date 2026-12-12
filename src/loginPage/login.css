@@ -1,0 +1,427 @@
+/* ==========================================================================
+   Login page. Builds on the landing page's tokens (index.css) and shared
+   components (.btn, .logo, .eyebrow-pill, .hero-features in App.css).
+   ========================================================================== */
+.login-page {
+  /* Input borders darker than the landing's --border-strong to meet 3:1 non-text contrast. */
+  --field-border: color-mix(in srgb, var(--navy) 52%, var(--white));
+  --field-border-hover: color-mix(in srgb, var(--navy) 72%, var(--white));
+  --placeholder: color-mix(in srgb, var(--navy) 66%, var(--white));
+  --panel-width: 440px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--white);
+}
+
+/* Blue focus ring here instead of sky: it keeps 3:1 contrast on white and slate. */
+.login-page :focus-visible {
+  outline-color: var(--blue);
+}
+
+.login-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   Brand panel (matches the landing hero background)
+   ========================================================================== */
+.login-brand {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  padding: 40px clamp(32px, 5vw, 72px);
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--nav-bg) 0%, var(--slate) 100%);
+}
+.login-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(20 43 74 / 0.13) 1.1px, transparent 1.3px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(180deg, #000 10%, transparent 90%);
+  -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 90%);
+  pointer-events: none;
+}
+.login-brand::after {
+  content: '';
+  position: absolute;
+  top: -180px;
+  right: -220px;
+  width: 640px;
+  height: 640px;
+  background: radial-gradient(circle, rgb(56 189 248 / 0.2), transparent 62%);
+  pointer-events: none;
+}
+
+.login-brand-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 48px;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+.login-brand-inner .logo {
+  align-self: flex-start;
+}
+
+.login-brand-body {
+  margin-block: auto;
+}
+
+.login-welcome {
+  margin: 24px 0 20px;
+  font-size: clamp(2.25rem, 1.2rem + 2.2vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--navy);
+  text-wrap: balance;
+}
+
+.login-tagline {
+  max-width: 30rem;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.login-features {
+  margin-top: 32px;
+}
+
+.login-brand-foot {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Form side
+   ========================================================================== */
+.login-main {
+  display: flex;
+  flex-direction: column;
+  padding: 32px clamp(24px, 5vw, 72px) 40px;
+}
+
+.login-back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--blue);
+  transition: color 0.18s;
+}
+.login-back svg {
+  transition: transform 0.18s;
+}
+.login-back:hover {
+  color: var(--blue-deep);
+}
+.login-back:hover svg {
+  transform: translateX(-3px);
+}
+
+.login-panel {
+  width: 100%;
+  max-width: var(--panel-width);
+  margin: auto;
+  padding-block: 40px;
+}
+
+.login-heading {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--navy);
+}
+.login-heading:focus {
+  outline: none;
+}
+
+.login-sub {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.login-fieldset {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  margin: 28px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.login-label {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* ---------- Text inputs ---------- */
+.login-input {
+  position: relative;
+}
+.login-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 0.18s;
+}
+.login-input input {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px 0 44px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: var(--white);
+  /* 16px keeps iOS Safari from zooming in on focus. */
+  font-size: 16px;
+  color: var(--navy);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.login-input.has-toggle input {
+  padding-right: 54px;
+}
+.login-input input::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+.login-input input:hover {
+  border-color: var(--field-border-hover);
+}
+.login-input input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgb(37 99 235 / 0.18);
+}
+.login-input:focus-within .login-input-icon {
+  color: var(--blue);
+}
+.login-input input:disabled {
+  background: var(--slate);
+}
+
+.login-input.has-error input {
+  border-color: var(--danger);
+}
+.login-input.has-error input:focus {
+  box-shadow: 0 0 0 4px rgb(220 38 38 / 0.16);
+}
+.login-input.has-error .login-input-icon {
+  color: var(--danger);
+}
+
+.login-reveal {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.login-reveal:hover:not(:disabled) {
+  background: var(--slate);
+  color: var(--navy);
+}
+.login-reveal:disabled {
+  cursor: default;
+}
+
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--danger);
+}
+.login-error:not(:empty) {
+  margin-top: 8px;
+}
+.login-error svg {
+  margin-top: 1px;
+}
+
+/* ---------- Remember me / forgot password ---------- */
+.login-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.login-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--navy);
+  cursor: pointer;
+}
+.login-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.login-forgot {
+  padding: 4px 0;
+  font-size: 15px;
+}
+.login-forgot:disabled {
+  cursor: default;
+}
+
+.login-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--blue-line);
+  border-radius: 10px;
+  background: var(--blue-tint);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--navy);
+  animation: fade 0.25s ease both;
+}
+.login-note svg {
+  margin-top: 1px;
+  color: var(--blue);
+}
+
+.login-submit {
+  margin-top: 4px;
+}
+
+.login-help {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ---------- Success state ---------- */
+.login-success {
+  animation: rise 0.35s ease both;
+}
+.login-success-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 22px;
+  border: 1px solid var(--green-line);
+  border-radius: 14px;
+  background: var(--green-tint);
+  color: var(--green-deep);
+}
+.login-success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* ==========================================================================
+   Tablet and mobile: one column, compact brand header on top
+   ========================================================================== */
+@media (max-width: 959px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-brand {
+    padding: 24px 20px 32px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .login-brand-inner {
+    gap: 28px;
+    max-width: var(--panel-width);
+  }
+  .login-brand-body {
+    margin: 0;
+  }
+  .login-welcome {
+    margin: 18px 0 10px;
+    font-size: clamp(1.85rem, 1.3rem + 2.4vw, 2.4rem);
+  }
+  .login-tagline {
+    font-size: 1rem;
+  }
+  .login-features,
+  .login-brand-foot {
+    display: none;
+  }
+
+  .login-main {
+    padding: 0 20px 32px;
+  }
+  /* Sits on the logo row, aligned to the right edge of the centered column. */
+  .login-back {
+    position: absolute;
+    top: 25px;
+    right: max(20px, calc((100% - var(--panel-width)) / 2));
+    z-index: 2;
+  }
+  .login-panel {
+    margin: 0 auto;
+    padding-block: 32px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-success-actions .btn {
+    flex: 1 1 100%;
+  }
+}
