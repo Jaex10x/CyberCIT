@@ -13,9 +13,8 @@ export default function Hero() {
           </span>
 
           <h1 className="hero-title">
-            Master Networking &amp; Cybersecurity Through{' '}
+            Master Networking &amp; Cybersecurity{' '}
             <span className="text-accent">
-              <span className="nowrap">Hands-On</span> Practice.
             </span>
           </h1>
 

@@ -145,7 +145,7 @@ export default function Login() {
                   disabled={loading}
                   onClick={() => setGoogleNote(true)}
                 >
-                  <GoogleLogo size={28} />
+                  <GoogleLogo size={22} />
                 </button>
               </div>
               <div id="login-google-note" aria-live="polite">

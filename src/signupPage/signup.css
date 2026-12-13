@@ -26,16 +26,16 @@
 }
 
 .signup-fieldset {
-  gap: 18px;
+  gap: 14px;
 }
 
 /* ---------- "or sign up with" ---------- */
 .signup-divider {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 28px 0 20px;
-  font-size: 14px;
+  gap: 12px;
+  margin: 20px 0 14px;
+  font-size: 13.5px;
   color: var(--text-muted);
 }
 .signup-divider::before,
@@ -47,8 +47,8 @@
 }
 
 .signup-google {
-  gap: 12px;
-  font-size: 16px;
+  gap: 10px;
+  font-size: 15.5px;
 }
 .signup-google:hover:not(:disabled) {
   border-color: var(--blue);
