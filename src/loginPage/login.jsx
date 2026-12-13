@@ -1,141 +1,44 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
-import Logo from '../components/Logo.jsx'
-import { HERO_FEATURES } from '../data/site.jsx'
+import {
+  AuthIcon,
+  AuthLogo,
+  BackHomeLink,
+  FieldError,
+  GoogleLogo,
+} from '../components/AuthParts.jsx'
 import '../App.css'
 import './login.css'
 
 // Front-end preview only: there is no backend, so "logging in" is simulated.
 const SIMULATED_DELAY_MS = 1500
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const FIELDS = ['email', 'password']
+const EMPTY = { email: '', password: '' }
 
-const ROLES = {
-  student: {
-    label: 'Student',
-    icon: 'graduationCap',
-    idLabel: 'Student ID or email',
-    idNoun: 'student ID',
-    placeholder: '2024-00123 or name@school.edu',
-  },
-}
-
-// Icons the shared Icon component doesn't have (same Lucide-style 24×24 grid).
-const LOCAL_PATHS = {
-  user: (
-    <>
-      <circle cx="12" cy="8" r="5" />
-      <path d="M20 21a8 8 0 0 0-16 0" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </>
-  ),
-  eye: (
-    <>
-      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  eyeOff: (
-    <>
-      <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-      <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-      <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-      <path d="m2 2 20 20" />
-    </>
-  ),
-  arrowLeft: (
-    <>
-      <path d="m12 19-7-7 7-7" />
-      <path d="M19 12H5" />
-    </>
-  ),
-  circleAlert: (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" x2="12" y1="8" y2="12" />
-      <line x1="12" x2="12.01" y1="16" y2="16" />
-    </>
-  ),
-  info: (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 16v-4" />
-      <path d="M12 8h.01" />
-    </>
-  ),
-}
-
-function LocalIcon({ name, size = 20, className }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      className={className}
-    >
-      {LOCAL_PATHS[name]}
-    </svg>
-  )
-}
-
-function validate({ identifier, password }, role) {
+function validate({ email, password }) {
   const errors = {}
-  const id = identifier.trim()
-  if (!id) {
-    errors.identifier = `Please enter your ${role.idNoun} or school email.`
-  } else if (id.includes('@') && !EMAIL_RE.test(id)) {
-    errors.identifier = 'That email doesn’t look quite right. Check that it looks like name@school.edu.'
-  }
-  if (!password) {
-    errors.password = 'Please enter your password.'
-  }
+  if (!email.trim()) errors.email = 'Please enter your email address.'
+  else if (!EMAIL_RE.test(email.trim()))
+    errors.email = 'That email doesn’t look quite right. Check that it looks like name@school.edu.'
+  if (!password) errors.password = 'Please enter your password.'
   return errors
 }
 
-function FieldError({ id, message }) {
-  // Always rendered so the live region exists before a message is added.
-  return (
-    <p id={id} className="login-error" aria-live="polite">
-      {message && (
-        <>
-          <LocalIcon name="circleAlert" size={16} />
-          <span>{message}</span>
-        </>
-      )}
-    </p>
-  )
-}
-
 export default function Login() {
-  const [values, setValues] = useState({ identifier: '', password: '' })
+  const [values, setValues] = useState(EMPTY)
   // Errors appear after a field is left with a value, or after a submit attempt.
-  const [shown, setShown] = useState({ identifier: false, password: false })
-  const [remember, setRemember] = useState(false)
+  const [shown, setShown] = useState({})
   const [showPassword, setShowPassword] = useState(false)
   const [forgotOpen, setForgotOpen] = useState(false)
+  const [googleNote, setGoogleNote] = useState(false)
   const [status, setStatus] = useState('idle') // idle | loading | success
 
-  const identifierRef = useRef(null)
-  const passwordRef = useRef(null)
   const successRef = useRef(null)
   const timerRef = useRef(null)
 
-  const roleConfig = ROLES.student
-  const errors = validate(values, roleConfig)
-  const identifierError = shown.identifier ? errors.identifier : undefined
-  const passwordError = shown.password ? errors.password : undefined
+  const errors = validate(values)
+  const errorFor = (field) => (shown[field] ? errors[field] : undefined)
   const loading = status === 'loading'
 
   useEffect(() => {
@@ -160,9 +63,9 @@ export default function Login() {
     e.preventDefault()
     if (loading) return
 
-    setShown({ identifier: true, password: true })
-    if (errors.identifier) return identifierRef.current?.focus()
-    if (errors.password) return passwordRef.current?.focus()
+    setShown({ email: true, password: true })
+    const firstInvalid = FIELDS.find((f) => errors[f])
+    if (firstInvalid) return document.getElementById(`login-${firstInvalid}`)?.focus()
 
     setStatus('loading')
     timerRef.current = setTimeout(() => setStatus('success'), SIMULATED_DELAY_MS)
@@ -170,89 +73,97 @@ export default function Login() {
 
   const handleReset = () => {
     setStatus('idle')
-    setValues({ identifier: '', password: '' })
-    setShown({ identifier: false, password: false })
+    setValues(EMPTY)
+    setShown({})
     setShowPassword(false)
     setForgotOpen(false)
-    requestAnimationFrame(() => identifierRef.current?.focus())
+    setGoogleNote(false)
+    requestAnimationFrame(() => document.getElementById('login-email')?.focus())
   }
+
+  const emailError = errorFor('email')
+  const passwordError = errorFor('password')
 
   const announcement =
     status === 'loading'
-      ? 'Logging in, please wait.'
+      ? 'Signing in, please wait.'
       : status === 'success'
-        ? 'Login successful.'
+        ? 'Signed in.'
         : ''
 
   return (
     <div className="login-page">
-      <header className="login-brand">
-        <div className="login-brand-inner">
-          <Logo href="/" />
-
-          <div className="login-brand-body">
-            <span className="eyebrow-pill">
-              <span className="pulse-dot" aria-hidden="true" />
-              Student &amp; Teacher Portal
-            </span>
-            <h1 className="login-welcome">
-              Welcome back to <span className="text-accent">CyberCIT</span>
-            </h1>
-            <p className="login-tagline">
-              Pick up right where you left off. Your lessons, labs, and exam results are
-              waiting for you.
-            </p>
-            <ul className="hero-features login-features">
-              {HERO_FEATURES.map((f) => (
-                <li key={f.label}>
-                  <Icon name={f.icon} size={19} className={`ink-${f.tone}`} />
-                  {f.label}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <p className="login-brand-foot">
-            © {new Date().getFullYear()} CyberCIT · Networking &amp; Cybersecurity Classroom
-          </p>
-        </div>
-      </header>
-
       <main id="main" className="login-main">
-        <a className="login-back" href="/">
-          <LocalIcon name="arrowLeft" size={18} />
-          Back to home
-        </a>
+        <BackHomeLink />
 
         <div className="login-panel">
+          <AuthLogo />
+
           {status === 'success' ? (
             <section className="login-success" aria-labelledby="login-success-title">
               <span className="login-success-icon">
                 <Icon name="circleCheck" size={30} />
               </span>
-              <h2
+              <h1
                 id="login-success-title"
                 ref={successRef}
                 tabIndex={-1}
                 className="login-heading"
               >
-                You’re logged in!
-              </h2>
+                You’re signed in!
+              </h1>
               <p className="login-sub">
-                Welcome back. You signed in as a {roleConfig.label.toLowerCase()}. This is a
-                preview of the portal, so no account was checked and nothing was sent.
+                Welcome back. This is a preview of the portal, so no account was checked and
+                nothing was sent.
               </p>
               <div className="login-success-actions">
-                <a className="btn btn-primary" href="/">
+                <a className="btn btn-primary login-pill" href="/">
                   Back to home
                 </a>
-                <button type="button" className="btn btn-outline" onClick={handleReset}>
-                  Log in as someone else
+                <button type="button" className="btn btn-outline login-pill" onClick={handleReset}>
+                  Sign in as someone else
                 </button>
               </div>
             </section>
           ) : (
             <>
+              <h1 id="login-heading" className="login-heading login-welcome">
+                Welcome!
+              </h1>
+
+              <div className="login-divider">
+                <span>Sign in with</span>
+              </div>
+
+              <div className="login-providers">
+                <button
+                  type="button"
+                  className="login-provider"
+                  aria-label="Sign in with Google"
+                  aria-expanded={googleNote}
+                  aria-controls="login-google-note"
+                  disabled={loading}
+                  onClick={() => setGoogleNote(true)}
+                >
+                  <GoogleLogo size={28} />
+                </button>
+              </div>
+              <div id="login-google-note" aria-live="polite">
+                {googleNote && (
+                  <p className="login-note">
+                    <AuthIcon name="info" size={18} />
+                    <span>
+                      Sign in with Google isn’t connected in this preview yet. Please use your
+                      email and password for now.
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="login-divider">
+                <span>or</span>
+              </div>
+
               <form
                 className="login-form"
                 noValidate
@@ -260,61 +171,55 @@ export default function Login() {
                 aria-labelledby="login-heading"
                 aria-busy={loading}
               >
-                <h2 id="login-heading" className="login-heading">
-                  Log in to your account
-                </h2>
-                <p className="login-sub">
-                  Enter your school details to continue.
-                </p>
-
                 <fieldset className="login-fieldset" disabled={loading}>
                   <div className="login-field">
-                    <label htmlFor="login-identifier" className="login-label">
-                      {roleConfig.idLabel}
-                    </label>
-                    <div className={`login-input${identifierError ? ' has-error' : ''}`}>
-                      <LocalIcon name="user" className="login-input-icon" />
+                    <div className={`float-field${emailError ? ' has-error' : ''}`}>
                       <input
-                        id="login-identifier"
-                        ref={identifierRef}
-                        name="identifier"
-                        type="text"
+                        id="login-email"
+                        name="email"
+                        type="email"
                         autoComplete="username"
                         autoCapitalize="none"
-                        autoCorrect="off"
                         spellCheck={false}
-                        placeholder={roleConfig.placeholder}
-                        value={values.identifier}
-                        onChange={handleChange('identifier')}
-                        onBlur={handleBlur('identifier')}
-                        aria-invalid={Boolean(identifierError)}
-                        aria-describedby="login-identifier-error"
+                        placeholder=" "
+                        required
+                        value={values.email}
+                        onChange={handleChange('email')}
+                        onBlur={handleBlur('email')}
+                        aria-invalid={Boolean(emailError)}
+                        aria-describedby="login-email-error"
                       />
+                      <label htmlFor="login-email">
+                        Email
+                        <span className="float-required" aria-hidden="true">
+                          *
+                        </span>
+                      </label>
                     </div>
-                    <FieldError id="login-identifier-error" message={identifierError} />
+                    <FieldError id="login-email-error" message={emailError} />
                   </div>
 
                   <div className="login-field">
-                    <label htmlFor="login-password" className="login-label">
-                      Password
-                    </label>
-                    <div
-                      className={`login-input has-toggle${passwordError ? ' has-error' : ''}`}
-                    >
-                      <LocalIcon name="lock" className="login-input-icon" />
+                    <div className={`float-field has-toggle${passwordError ? ' has-error' : ''}`}>
                       <input
                         id="login-password"
-                        ref={passwordRef}
                         name="password"
                         type={showPassword ? 'text' : 'password'}
                         autoComplete="current-password"
-                        placeholder="Enter your password"
+                        placeholder=" "
+                        required
                         value={values.password}
                         onChange={handleChange('password')}
                         onBlur={handleBlur('password')}
                         aria-invalid={Boolean(passwordError)}
                         aria-describedby="login-password-error"
                       />
+                      <label htmlFor="login-password">
+                        Password
+                        <span className="float-required" aria-hidden="true">
+                          *
+                        </span>
+                      </label>
                       <button
                         type="button"
                         className="login-reveal"
@@ -323,37 +228,26 @@ export default function Login() {
                         aria-controls="login-password"
                         onClick={() => setShowPassword((v) => !v)}
                       >
-                        <LocalIcon name={showPassword ? 'eyeOff' : 'eye'} size={20} />
+                        <AuthIcon name={showPassword ? 'eye' : 'eyeOff'} size={22} />
                       </button>
                     </div>
                     <FieldError id="login-password-error" message={passwordError} />
                   </div>
 
-                  <div className="login-options">
-                    <div className="login-row">
-                      <label className="login-check">
-                        <input
-                          type="checkbox"
-                          name="remember"
-                          checked={remember}
-                          onChange={(e) => setRemember(e.target.checked)}
-                        />
-                        Remember me
-                      </label>
-                      <button
-                        type="button"
-                        className="link-btn login-forgot"
-                        aria-expanded={forgotOpen}
-                        aria-controls="login-forgot-note"
-                        onClick={() => setForgotOpen((v) => !v)}
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
+                  <div>
+                    <button
+                      type="button"
+                      className="link-btn login-forgot"
+                      aria-expanded={forgotOpen}
+                      aria-controls="login-forgot-note"
+                      onClick={() => setForgotOpen((v) => !v)}
+                    >
+                      Forgot password?
+                    </button>
                     <div id="login-forgot-note" aria-live="polite">
                       {forgotOpen && (
                         <p className="login-note">
-                          <LocalIcon name="info" size={18} />
+                          <AuthIcon name="info" size={18} />
                           <span>
                             Password reset isn’t available in this preview yet. For now, ask
                             your teacher or school IT office to reset it for you.
@@ -363,27 +257,21 @@ export default function Login() {
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    className="btn btn-primary btn-lg btn-block login-submit"
-                  >
+                  <button type="submit" className="btn btn-lg btn-block login-pill login-submit">
                     {loading ? (
                       <>
                         <Icon name="loader" size={20} className="spin" />
-                        Logging in…
+                        Signing in…
                       </>
                     ) : (
-                      <>
-                        Log in
-                        <Icon name="arrowRight" size={20} />
-                      </>
+                      'Sign in'
                     )}
                   </button>
                 </fieldset>
               </form>
 
-              <p className="login-help">
-                Trouble logging in? Ask your teacher or contact your school’s IT office.
+              <p className="login-switch">
+                New to CyberCIT? <a href="/signup">Create an account</a>
               </p>
             </>
           )}
