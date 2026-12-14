@@ -117,8 +117,8 @@ export default function Login() {
                 nothing was sent.
               </p>
               <div className="login-success-actions">
-                <a className="btn btn-primary login-pill" href="/">
-                  Back to home
+                <a className="btn btn-primary login-pill" href="/home">
+                  Go to my courses
                 </a>
                 <button type="button" className="btn btn-outline login-pill" onClick={handleReset}>
                   Sign in as someone else

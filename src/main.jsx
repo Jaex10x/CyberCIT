@@ -4,13 +4,17 @@ import './index.css'
 import App from './App.jsx'
 import Login from './loginPage/login.jsx'
 import Signup from './signupPage/signup.jsx'
+import StudentHome from './homepage/StudentHome.jsx'
 
 // No router yet: pick the page from the URL. Vite's SPA fallback serves
-// index.html for /login and /signup, so the navbar's links land here.
+// index.html for /login, /signup and /home, so links to them land here.
 const path = window.location.pathname.replace(/\/+$/, '')
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    {path === '/login' ? <Login /> : path === '/signup' ? <Signup /> : <App />}
-  </StrictMode>,
-)
+function pageFor(path) {
+  if (path === '/login') return <Login />
+  if (path === '/signup') return <Signup />
+  if (path === '/home') return <StudentHome />
+  return <App />
+}
+
+createRoot(document.getElementById('root')).render(<StrictMode>{pageFor(path)}</StrictMode>)
