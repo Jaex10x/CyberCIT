@@ -10,6 +10,7 @@ export const STUDENT_ROUTES = {
   courses: '#/courses',
   course: (code) => `#/courses/${code}`,
   practice: '#/practice',
+  skillTree: (unitId) => `#/practice/${unitId}`,
   playground: '#/playground',
   certifications: '#/certifications',
   profile: '#/profile',
@@ -135,6 +136,7 @@ export const PAGES = ['courses', 'practice', 'playground', 'certifications']
 export function parseHash(hash) {
   const [page = '', param = ''] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
   if (page === 'courses' && param) return { page: 'course', code: param.toUpperCase() }
+  if (page === 'practice' && param) return { page: 'skilltree', id: param }
   if (PAGES.includes(page)) return { page }
   if (page === 'lesson' || page === 'lab' || page === 'exam' || page === 'profile') {
     return { page: 'placeholder', kind: page, id: param }

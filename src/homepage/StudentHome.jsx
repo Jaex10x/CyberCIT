@@ -11,7 +11,7 @@ import {
 } from './progress.js'
 import { CoursePage, MyCourses } from './MyCourses.jsx'
 import JoinCourseDialog from './JoinCourseDialog.jsx'
-import StudyPractice from './StudyPractice.jsx'
+import StudyPractice, { SkillTree } from './StudyPractice.jsx'
 import Playground from './Playground.jsx'
 import Certifications from './Certifications.jsx'
 import '../App.css'
@@ -33,6 +33,7 @@ const PAGE_TITLES = {
   courses: 'My courses',
   course: 'Course',
   practice: 'Study & practice',
+  skilltree: 'Skill tree',
   playground: 'Playground',
   certifications: 'Certifications',
   placeholder: 'Coming soon',
@@ -111,7 +112,8 @@ export default function StudentHome() {
     window.location.hash = STUDENT_ROUTES.course(course.code)
   }
 
-  const activeTab = route.page === 'course' ? 'courses' : route.page
+  const activeTab =
+    route.page === 'course' ? 'courses' : route.page === 'skilltree' ? 'practice' : route.page
 
   let page
   if (route.page === 'course') {
@@ -125,6 +127,8 @@ export default function StudentHome() {
     )
   } else if (route.page === 'practice') {
     page = <StudyPractice progress={progress} />
+  } else if (route.page === 'skilltree') {
+    page = <SkillTree unitId={route.id} progress={progress} />
   } else if (route.page === 'playground') {
     page = <Playground />
   } else if (route.page === 'certifications') {
