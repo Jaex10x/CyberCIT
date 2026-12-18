@@ -1,12 +1,14 @@
 // Activities, points and progress for the student home, all derived from the
 // curriculum and the student's progress record. Nothing here is hard-coded.
 import { UNITS } from '../data/curriculum.js'
+import { LESSON_NOTES } from '../data/lessons.js'
 
-// Lesson, lab and exam pages are not built yet: these hash routes show a
-// placeholder inside the student home until they are.
+// Lab and exam pages are not built yet, nor lessons without notes in
+// data/lessons.js: these hash routes show a placeholder until they are.
 export const STUDENT_ROUTES = {
   home: '/home',
   logIn: '/login',
+  logOut: '/logout/',
   courses: '#/courses',
   course: (code) => `#/courses/${code}`,
   practice: '#/practice',
@@ -138,6 +140,7 @@ export function parseHash(hash) {
   if (page === 'courses' && param) return { page: 'course', code: param.toUpperCase() }
   if (page === 'practice' && param) return { page: 'skilltree', id: param }
   if (PAGES.includes(page)) return { page }
+  if (page === 'lesson' && LESSON_NOTES[param]) return { page: 'lesson', id: param }
   if (page === 'lesson' || page === 'lab' || page === 'exam' || page === 'profile') {
     return { page: 'placeholder', kind: page, id: param }
   }

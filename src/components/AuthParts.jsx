@@ -1,5 +1,6 @@
 // Pieces shared by the log in and sign up pages. Styles live in loginPage/login.css.
 import Logo from './Logo.jsx'
+import { getPageData } from '../lib/pageData.js'
 
 // Icons the shared Icon component doesn't have (same Lucide-style 24×24 grid).
 const AUTH_PATHS = {
@@ -130,5 +131,36 @@ export function BackHomeLink() {
       <AuthIcon name="arrowLeft" size={18} />
       Back to home
     </a>
+  )
+}
+
+// Django checks this token on every form post (CSRF protection).
+export function CsrfField() {
+  return <input type="hidden" name="csrfmiddlewaretoken" value={getPageData().csrfToken ?? ''} />
+}
+
+const ROLES = [
+  { id: 'student', label: 'Student' },
+  { id: 'teacher', label: 'Teacher' },
+]
+
+// Student / Teacher switch: a pair of radio buttons styled as one pill.
+export function RoleToggle({ value, onChange, legend = 'I am a' }) {
+  return (
+    <fieldset className="role-toggle">
+      <legend className="login-sr-only">{legend}</legend>
+      {ROLES.map((role) => (
+        <label key={role.id} className="role-toggle-option">
+          <input
+            type="radio"
+            name="role"
+            value={role.id}
+            checked={value === role.id}
+            onChange={() => onChange(role.id)}
+          />
+          <span>{role.label}</span>
+        </label>
+      ))}
+    </fieldset>
   )
 }
