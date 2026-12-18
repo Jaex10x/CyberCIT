@@ -1,0 +1,11 @@
+# Secrets and local data
+.env
+db.sqlite3
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# collectstatic output
+staticfiles/
