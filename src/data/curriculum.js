@@ -7,13 +7,14 @@ export const UNITS = [
     title: 'Unit 1: Networking Foundations & Subnetting',
     description:
       'Master the OSI & TCP/IP models, IPv4 CIDR subnet calculations, essential TCP/UDP ports, and packet filtering firewalls.',
+    topics: ['OSI model', 'TCP/IP', 'IPv4 & CIDR', 'Subnetting', 'Ports', 'Firewalls'],
     skills: [
       'Map protocols and hardware devices to the 7 layers of the OSI model',
       'Calculate Network ID, Broadcast address, and usable hosts from CIDR notation',
       'Write stateful firewall Access Control List (ACL) rules for common services',
     ],
     modules: [
-      { type: 'lesson', title: 'Lesson 1.1: OSI Model, TCP/IP & IPv4 Addressing', minutes: 8 },
+      { type: 'lesson', title: 'Lesson 1.1: OSI Model, TCP/IP & IPv4 Addressing', minutes: 18 },
       { type: 'lesson', title: 'Lesson 1.2: Well-Known Ports & Firewall ACL Rules', minutes: 7 },
       { type: 'lab', title: 'IPv4 CIDR Subnet Calculator Lab', points: 100 },
       { type: 'lab', title: 'Firewall ACL Rule Builder', points: 120 },
@@ -26,6 +27,7 @@ export const UNITS = [
     title: 'Unit 2: Information Security & Applied Cryptography',
     description:
       'Ground every control in the CIA triad, then work hands-on with hashing, symmetric and asymmetric encryption, and PKI certificate chains.',
+    topics: ['CIA triad', 'AAA', 'Hashing', 'Encryption', 'PKI', 'TLS'],
     skills: [
       'Apply the CIA triad and AAA model to real-world security scenarios',
       'Choose between hashing, symmetric, and asymmetric encryption for a use case',
@@ -45,6 +47,7 @@ export const UNITS = [
     title: 'Unit 3: Governance, Risk & Compliance',
     description:
       'Translate threats into business risk with 5×5 risk matrices, map controls to industry frameworks, and select the right risk treatment.',
+    topics: ['Risk matrix', 'NIST CSF', 'ISO 27001', 'CIS Controls', 'Risk treatment'],
     skills: [
       'Score likelihood × impact on a 5×5 qualitative risk matrix',
       'Map security controls to NIST CSF 2.0 functions and ISO 27001 clauses',
@@ -64,6 +67,7 @@ export const UNITS = [
     title: 'Unit 4: SOC Operations & Log Triage',
     description:
       'Work the alert queue like a Tier 1 analyst: triage SIEM and EDR events, read authentication logs, and map activity to MITRE ATT&CK.',
+    topics: ['SIEM', 'EDR', 'Log analysis', 'MITRE ATT&CK', 'Incident response'],
     skills: [
       'Spot brute-force and lateral movement patterns in Windows Event logs',
       'Map observed attacker behavior to MITRE ATT&CK tactics and techniques',
@@ -83,6 +87,7 @@ export const UNITS = [
     title: 'Unit 5: Ethical Hacking & Application Security',
     description:
       'Think like an attacker inside a safe, simulated sandbox: learn penetration-testing methodology, the OWASP Top 10, and secure code review.',
+    topics: ['Pen testing', 'OWASP Top 10', 'Injection', 'XSS', 'Code review'],
     skills: [
       'Explain the phases of a penetration test and its rules of engagement',
       'Identify injection, XSS, and broken access control flaws in source code',
@@ -102,6 +107,7 @@ export const UNITS = [
     title: 'Unit 6: Cloud Security & Zero Trust',
     description:
       'Secure modern infrastructure with the shared responsibility model, least-privilege IAM policies, and zero trust architecture principles.',
+    topics: ['Shared responsibility', 'IAM', 'Least privilege', 'Zero trust', 'Microsegmentation'],
     skills: [
       'Apply the shared responsibility model across IaaS, PaaS, and SaaS',
       'Write and audit least-privilege cloud IAM policies',

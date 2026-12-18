@@ -11,12 +11,11 @@ import {
   examState,
   plural,
   totalPoints,
-  unitProgress,
 } from './progress.js'
 
 // Study & practice follows a "learn hub" layout:
 //   hub (#/practice): featured skill trees → exam prep → all activities → CTA
-//   skill tree (#/practice/:unitId): header + stats, learning path, progress, related trees
+//   skill tree (#/practice/:unitId): header + topic pills, learning path
 
 const DIFFICULTY_TONE = { Beginner: 'green', Intermediate: 'sky', Advanced: 'navy' }
 
@@ -73,7 +72,7 @@ export default function StudyPractice({ progress }) {
         </dl>
       </div>
 
-      <FeaturedTrees completed={completed} />
+      <FeaturedTrees />
       <ExamPrep progress={progress} />
       <AllActivities completed={completed} />
       <PlaygroundCta />
@@ -92,16 +91,14 @@ function SectionHead({ id, title, action }) {
   )
 }
 
-function FeaturedTrees({ completed }) {
+function FeaturedTrees() {
   return (
     <section className="sp-section" aria-labelledby="sp-trees-title">
       <SectionHead id="sp-trees-title" title="Featured skill trees" />
       <ul className="sp-tree-grid">
         {ALL_UNITS.map((unit) => {
-          const p = unitProgress(unit.id, completed)
-          const percent = Math.round((p.done / p.total) * 100)
           const lessonCount = unit.activities.filter((a) => a.type === 'lesson').length
-          const labCount = p.total - lessonCount
+          const labCount = unit.activities.length - lessonCount
           return (
             <li key={unit.id}>
               <a className="sp-tree" href={STUDENT_ROUTES.skillTree(unit.id)}>
@@ -111,12 +108,6 @@ function FeaturedTrees({ completed }) {
                 <span className="sp-tree-desc">{unit.description}</span>
                 <span className="sp-tree-meta">
                   {plural(lessonCount, 'lesson')} · {plural(labCount, 'lab')}
-                </span>
-                <span className="sp-tree-foot">
-                  <span className="sh-bar" aria-hidden="true">
-                    <span style={{ width: `${percent}%` }} />
-                  </span>
-                  <span className="sp-tree-pct">{percent}%</span>
                 </span>
                 <span className="sp-tree-cta">
                   Explore
@@ -215,9 +206,7 @@ function TopicNav({ label, options, value, onChange }) {
               aria-pressed={value === o.id}
               onClick={() => onChange(o.id)}
             >
-              {o.art && <TopicArt topic={o.art} size={26} className="sp-topic-art" />}
-              <span className="sp-topic-label">{o.label}</span>
-              {o.count != null && <span className="sp-topic-count">{o.count}</span>}
+              {o.label}
             </button>
           </li>
         ))}
@@ -233,15 +222,7 @@ function AllActivities({ completed }) {
   const headRef = useRef(null)
 
   const ofType = (a) => type === 'all' || a.type === type
-  const topics = [
-    { id: 'all', label: 'All', art: 'all', count: ALL_ACTIVITIES.filter(ofType).length },
-    ...ALL_UNITS.map((u) => ({
-      id: u.id,
-      label: u.tab,
-      art: u.id,
-      count: u.activities.filter(ofType).length,
-    })),
-  ]
+  const topics = [{ id: 'all', label: 'All' }, ...ALL_UNITS.map((u) => ({ id: u.id, label: u.tab }))]
   const shown = ALL_UNITS.filter((u) => topic === 'all' || u.id === topic).flatMap((u) =>
     u.activities.filter(ofType).map((a) => ({ unit: u, a })),
   )
@@ -438,13 +419,6 @@ export function SkillTree({ unitId, progress }) {
   }
 
   const { completed } = progress
-  const p = unitProgress(unit.id, completed)
-  const exam = examState(unit.id, progress)
-  const nextUp = unit.activities.find((a) => !completed.has(a.id))
-  const points = unit.activities.reduce(
-    (sum, a) => (a.type === 'lab' ? sum + a.points : sum),
-    0,
-  )
 
   return (
     <section className="sh-section" aria-labelledby="sh-page-title">
@@ -458,11 +432,11 @@ export function SkillTree({ unitId, progress }) {
             Learn {unit.tab}
           </h1>
           <p className="sh-lead">{unit.description}</p>
-          <p className="sp-stats">
-            <span>{plural(unit.skills.length, 'skill')}</span>
-            <span>{plural(p.total, 'activity', 'activities')}</span>
-            <span>{points} pts available</span>
-          </p>
+          <ul className="sp-topic-pills" aria-label="Topics covered">
+            {unit.topics.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
         </div>
       </header>
 
@@ -485,29 +459,6 @@ export function SkillTree({ unitId, progress }) {
               <h2 id="sp-path-title" className="sp-path-title">
                 {unit.name}
               </h2>
-              <div className="sp-path-progress">
-                <div
-                  className="sh-bar"
-                  role="progressbar"
-                  aria-label={`${unit.tab} progress`}
-                  aria-valuemin={0}
-                  aria-valuemax={p.total}
-                  aria-valuenow={p.done}
-                >
-                  <span style={{ width: `${(p.done / p.total) * 100}%` }} />
-                </div>
-                <span className="sp-path-count">
-                  {Math.round((p.done / p.total) * 100)}% · Completed {p.done} of {p.total}
-                </span>
-              </div>
-              {nextUp && (
-                <a className="btn btn-primary sh-btn-sm" href={nextUp.href}>
-                  {p.done === 0 ? 'Start learning' : 'Continue learning'}
-                  <span className="sh-sr-only">: {nextUp.title}</span>
-                  <Icon name="arrowRight" size={15} />
-                </a>
-              )}
-
               <ol className="sp-steps">
                 {unit.activities.map((a, i) => {
                   const done = completed.has(a.id)
@@ -545,100 +496,11 @@ export function SkillTree({ unitId, progress }) {
                     </li>
                   )
                 })}
-                <li className={`sp-step is-exam${exam === 'locked' ? ' is-locked' : ''}`}>
-                  <span className="sp-step-num" aria-hidden="true">
-                    <Icon name={exam === 'locked' ? 'lock' : 'award'} size={14} />
-                  </span>
-                  <div className="sp-step-main">
-                    <h3 className="sp-step-title">Unit {unit.number} mastery exam</h3>
-                    <p id="sp-exam-status" className="sh-item-meta">
-                      <span className={`sh-tag is-${EXAM_TONE[exam]}`}>
-                        {exam === 'locked' && `Locked: ${plural(p.left, 'activity', 'activities')} left`}
-                        {exam === 'unlocked' && 'Unlocked'}
-                        {exam === 'passed' && `Passed, ${progress.exams[unit.id].score}%`}
-                      </span>
-                      <span>Passing score {PASSING_SCORE}%</span>
-                    </p>
-                  </div>
-                  {exam === 'locked' ? (
-                    <button
-                      type="button"
-                      className="btn btn-outline sh-btn-sm"
-                      disabled
-                      aria-describedby="sp-exam-status"
-                    >
-                      <Icon name="lock" size={14} />
-                      Take exam
-                    </button>
-                  ) : (
-                    <a className="btn btn-primary sh-btn-sm" href={STUDENT_ROUTES.exam(unit.id)}>
-                      {exam === 'passed' ? 'Review exam' : 'Take exam'}
-                      <Icon name="arrowRight" size={15} />
-                    </a>
-                  )}
-                </li>
               </ol>
             </div>
           </article>
         </div>
-
-        <aside className="sp-tree-side" aria-label={`${unit.tab} progress and skills`}>
-          <div className="sp-panel">
-            <h2 className="sp-panel-title">
-              <Icon name="award" size={18} />
-              Your progress
-            </h2>
-            <p className="sp-panel-text">
-              {p.done} of {p.total} activities done
-            </p>
-            <dl className="sp-panel-stats">
-              <div>
-                <dt>Completed</dt>
-                <dd>{p.done}</dd>
-              </div>
-              <div>
-                <dt>Remaining</dt>
-                <dd>{p.left}</dd>
-              </div>
-            </dl>
-            <a className="sp-link" href={STUDENT_ROUTES.certifications}>
-              Earn a certificate
-              <Icon name="arrowRight" size={15} />
-            </a>
-          </div>
-
-          <div className="sp-panel">
-            <h2 className="sp-panel-title">
-              <Icon name="star" size={18} />
-              Skills you’ll gain
-            </h2>
-            <ul className="sp-skills">
-              {unit.skills.map((s) => (
-                <li key={s}>
-                  <Icon name={exam === 'passed' ? 'circleCheck' : 'check'} size={16} />
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
       </div>
-
-      <section className="sp-section" aria-labelledby="sp-related-title">
-        <SectionHead id="sp-related-title" title="Related skill trees" />
-        <ul className="sp-related">
-          {ALL_UNITS.filter((u) => u.id !== unit.id).map((u) => (
-            <li key={u.id}>
-              <a className="sp-related-link" href={STUDENT_ROUTES.skillTree(u.id)}>
-                <TopicArt topic={u.id} size={34} />
-                {u.tab}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <PlaygroundCta />
     </section>
   )
 }

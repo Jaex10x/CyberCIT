@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import Icon from '../components/Icon.jsx'
 import Logo from '../components/Logo.jsx'
+import { CsrfField } from '../components/AuthParts.jsx'
 import { NEW_STUDENT_PROGRESS, SAMPLE_COURSES, STUDENT } from '../data/courses.js'
+import { getPageData } from '../lib/pageData.js'
 import {
   ACTIVITY_BY_ID,
   STUDENT_ROUTES,
@@ -14,6 +16,7 @@ import JoinCourseDialog from './JoinCourseDialog.jsx'
 import StudyPractice, { SkillTree } from './StudyPractice.jsx'
 import Playground from './Playground.jsx'
 import Certifications from './Certifications.jsx'
+import LessonPage from './LessonPage.jsx'
 import '../App.css'
 import './StudentHome.css'
 
@@ -36,6 +39,7 @@ const PAGE_TITLES = {
   skilltree: 'Skill tree',
   playground: 'Playground',
   certifications: 'Certifications',
+  lesson: 'Lesson',
   placeholder: 'Coming soon',
 }
 
@@ -47,6 +51,21 @@ const subscribeHash = (cb) => {
   return () => window.removeEventListener('hashchange', cb)
 }
 const getHash = () => window.location.hash
+
+// The signed-in user from Django. Under `npm run dev` there is none, so the
+// sample student from data/courses.js stands in.
+function currentStudent() {
+  const user = getPageData().user
+  if (!user) return { ...STUDENT, fullName: `${STUDENT.firstName} ${STUDENT.lastName}` }
+  const parts = user.fullName.trim().split(/\s+/)
+  return {
+    firstName: parts[0] ?? '',
+    lastName: parts.length > 1 ? parts[parts.length - 1] : '',
+    fullName: user.fullName,
+    email: user.email,
+  }
+}
+const SIGNED_IN = currentStudent()
 
 // Close a popover on Escape (focus goes back to its button) or on a click outside it.
 function useDismiss(open, close, refs) {
@@ -113,7 +132,11 @@ export default function StudentHome() {
   }
 
   const activeTab =
-    route.page === 'course' ? 'courses' : route.page === 'skilltree' ? 'practice' : route.page
+    route.page === 'course'
+      ? 'courses'
+      : route.page === 'skilltree' || route.page === 'lesson'
+        ? 'practice'
+        : route.page
 
   let page
   if (route.page === 'course') {
@@ -133,12 +156,14 @@ export default function StudentHome() {
     page = <Playground />
   } else if (route.page === 'certifications') {
     page = <Certifications progress={progress} />
+  } else if (route.page === 'lesson') {
+    page = <LessonPage id={route.id} />
   } else if (route.page === 'placeholder') {
     page = <Placeholder kind={route.kind} id={route.id} />
   } else {
     page = (
       <MyCourses
-        student={STUDENT}
+        student={SIGNED_IN}
         courses={courses}
         completed={progress.completed}
         onJoin={openJoin}
@@ -268,8 +293,8 @@ function AccountMenu() {
   useDismiss(open, close, refs)
   const menuId = useId()
 
-  const fullName = `${STUDENT.firstName} ${STUDENT.lastName}`
-  const initials = `${STUDENT.firstName[0]}${STUDENT.lastName[0]}`
+  const { fullName, email, firstName, lastName } = SIGNED_IN
+  const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
 
   return (
     <div className="sh-account">
@@ -295,7 +320,7 @@ function AccountMenu() {
           </span>
           <div>
             <p className="sh-account-name">{fullName}</p>
-            <p className="sh-account-email">{STUDENT.email}</p>
+            <p className="sh-account-email">{email}</p>
           </div>
         </div>
         <ul className="sh-account-links">
@@ -306,10 +331,14 @@ function AccountMenu() {
             </a>
           </li>
           <li>
-            <a href={STUDENT_ROUTES.logIn}>
-              <Icon name="logOut" size={17} />
-              Log out
-            </a>
+            {/* Logging out is a POST with a CSRF token, so a link can't do it. */}
+            <form method="post" action={STUDENT_ROUTES.logOut}>
+              <CsrfField />
+              <button type="submit">
+                <Icon name="logOut" size={17} />
+                Log out
+              </button>
+            </form>
           </li>
         </ul>
       </div>
@@ -317,7 +346,7 @@ function AccountMenu() {
   )
 }
 
-// Lesson, lab, exam and profile pages are not built yet.
+// Lab, exam and profile pages are not built yet, nor lessons without notes.
 function Placeholder({ kind, id }) {
   const activity = ACTIVITY_BY_ID[id]
   const unit = UNIT_BY_ID[id]
