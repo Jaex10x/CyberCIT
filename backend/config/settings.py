@@ -87,12 +87,37 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Supabase Postgres when DB_HOST is set (see .env.example), else a local
+# SQLite file. On Supabase, Django logs in as its own role (cybercit_app), whose
+# search_path is the "django" schema. That schema is not exposed through
+# Supabase's Data API, so user rows and sessions can't be read with the
+# project's publishable key. Connect through the session pooler (port 5432):
+# the transaction pooler (6543) doesn't support Django's prepared statements.
+
+if os.environ.get('DB_HOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'HOST': os.environ['DB_HOST'],
+            'PORT': os.environ.get('DB_PORT', '5432'),
+            'NAME': os.environ.get('DB_NAME', 'postgres'),
+            'USER': os.environ.get('DB_USER', ''),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            # Reuse connections for a minute; check them before reuse, since
+            # the pooler can close idle ones.
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
+            'OPTIONS': {'sslmode': 'require'},
+            'TEST': {'NAME': 'test_cybercit'},
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -120,6 +145,12 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTH_USER_MODEL = 'api.User'
 AUTHENTICATION_BACKENDS = ['api.backends.EmailOrStudentIDBackend']
+
+# Sign in with Google goes through Supabase Auth (api/supabase_auth.py). The
+# publishable key is safe in browsers; never put the secret or service_role
+# key here. Leave these unset to turn Google sign-in off.
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
+SUPABASE_PUBLISHABLE_KEY = os.environ.get('SUPABASE_PUBLISHABLE_KEY', '')
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'

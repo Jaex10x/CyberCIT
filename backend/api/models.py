@@ -45,6 +45,8 @@ class User(AbstractUser):
     # Teachers have no student ID; NULL (not '') keeps the unique constraint happy.
     student_id = models.CharField('student ID', max_length=32, unique=True, null=True, blank=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
+    # The user's id in Supabase Auth, set the first time they sign in with Google.
+    supabase_id = models.UUIDField('Supabase user ID', unique=True, null=True, blank=True, editable=False)
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['full_name']
