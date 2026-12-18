@@ -195,3 +195,173 @@ class HomeAndLogoutTests(PageTestCase):
         client = self.client_class(enforce_csrf_checks=True)
         response = client.post(reverse('login'), {'identifier': 'x', 'password': 'y'})
         self.assertEqual(response.status_code, 403)
+
+
+GOOGLE_ID = '7d0f8a52-3c1e-4b6a-9f2d-1a2b3c4d5e6f'
+
+
+def google_user(email='alex.reyes@school.edu', name='Alex Reyes', verified=True, provider='google'):
+    """A Supabase Auth /user response for someone who signed in with Google."""
+    return {
+        'id': GOOGLE_ID,
+        'email': email,
+        'email_confirmed_at': '2026-12-18T05:00:00Z',
+        'identities': [
+            {
+                'provider': provider,
+                'identity_data': {'email': email, 'email_verified': verified, 'full_name': name},
+            }
+        ],
+    }
+
+
+@override_settings(SUPABASE_URL='https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY='sb_publishable_test')
+class GoogleIdentityTests(TestCase):
+    """api.supabase_auth.google_identity, with Supabase Auth's answer faked."""
+
+    def identity_for(self, body=None, error=None):
+        from io import BytesIO
+        from unittest import mock
+        from urllib.error import HTTPError
+
+        from . import supabase_auth
+
+        def fake_urlopen(request, timeout):
+            self.assertEqual(request.full_url, 'https://example.supabase.co/auth/v1/user')
+            self.assertEqual(request.get_header('Authorization'), 'Bearer token-123')
+            if error:
+                raise HTTPError(request.full_url, error, 'error', {}, BytesIO(b'{}'))
+            return BytesIO(json.dumps(body).encode())
+
+        with mock.patch('urllib.request.urlopen', fake_urlopen):
+            return supabase_auth.google_identity('token-123')
+
+    def test_google_user(self):
+        self.assertEqual(
+            self.identity_for(google_user(email='Alex.Reyes@School.edu', name='  Alex   Reyes ')),
+            {'supabase_id': GOOGLE_ID, 'email': 'alex.reyes@school.edu', 'full_name': 'Alex Reyes'},
+        )
+
+    def test_rejects_invalid_token(self):
+        self.assertIsNone(self.identity_for(error=401))
+
+    def test_rejects_other_providers_and_unverified_email(self):
+        self.assertIsNone(self.identity_for(google_user(provider='email')))
+        self.assertIsNone(self.identity_for(google_user(verified=False)))
+        self.assertIsNone(self.identity_for({**google_user(), 'email_confirmed_at': None}))
+
+    def test_supabase_errors_raise(self):
+        from . import supabase_auth
+
+        with self.assertRaises(supabase_auth.SupabaseUnavailable):
+            self.identity_for(error=500)
+
+
+class GoogleSignInTests(PageTestCase):
+    """The views, with api.supabase_auth.google_identity faked."""
+
+    def setUp(self):
+        from unittest import mock
+
+        self.identity = {'supabase_id': GOOGLE_ID, 'email': 'alex.reyes@school.edu', 'full_name': 'Alex Reyes'}
+        patcher = mock.patch('api.supabase_auth.google_identity', side_effect=lambda token: self.identity)
+        self.google_identity = patcher.start()
+        self.addCleanup(patcher.stop)
+        end = mock.patch('api.supabase_auth.end_session')
+        self.end_session = end.start()
+        self.addCleanup(end.stop)
+
+    def sign_in(self, **data):
+        return self.client.post(reverse('google_login'), {'access_token': 'token-123', **data})
+
+    def test_existing_account_is_linked_and_signed_in(self):
+        user = self.make_student()
+
+        response = self.sign_in(remember='on')
+
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(str(user.pk), self.client.session[SESSION_KEY])
+        user.refresh_from_db()
+        self.assertEqual(str(user.supabase_id), GOOGLE_ID)
+        self.assertTrue(user.check_password(PASSWORD))  # password login still works
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+        self.end_session.assert_called_once_with('token-123')
+
+    def test_linked_account_is_found_by_supabase_id(self):
+        self.make_student(email='old@school.edu', supabase_id=GOOGLE_ID)
+        self.sign_in()
+        self.assertIn(SESSION_KEY, self.client.session)
+
+    def test_email_linked_to_another_google_account_is_refused(self):
+        self.make_student(supabase_id='00000000-0000-0000-0000-000000000001')
+        response = self.sign_in()
+        self.assertRedirects(response, reverse('login'), fetch_redirect_response=False)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
+    def test_bad_token_goes_back_to_login_with_message(self):
+        self.identity = None
+
+        response = self.sign_in(next='/home/')
+
+        self.assertRedirects(response, f"{reverse('login')}", fetch_redirect_response=False)
+        page = self.page_data(self.client.get(reverse('login')))
+        self.assertIn('Google sign in didn’t work', page['form']['errors']['form'])
+        # The message shows once.
+        self.assertNotIn('form', self.page_data(self.client.get(reverse('login'))))
+
+    def test_supabase_down_shows_unavailable_message(self):
+        from . import supabase_auth
+
+        self.google_identity.side_effect = supabase_auth.SupabaseUnavailable('down')
+        self.sign_in()
+        page = self.page_data(self.client.get(reverse('login')))
+        self.assertIn('isn’t available', page['form']['errors']['form'])
+
+    def test_inactive_account_is_refused(self):
+        self.make_student(is_active=False)
+        self.sign_in()
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
+    def test_new_user_finishes_signup(self):
+        response = self.sign_in(next='/home/#/practice')
+        self.assertRedirects(response, reverse('google_signup'), fetch_redirect_response=False)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
+        page = self.page_data(self.client.get(reverse('google_signup')))
+        self.assertEqual(page['google'], {'email': 'alex.reyes@school.edu', 'fullName': 'Alex Reyes'})
+
+        # Missing student ID: the page comes back with the error.
+        response = self.client.post(reverse('google_signup'), {'full_name': 'Alex Reyes', 'role': 'student'})
+        self.assertIn('student_id', self.page_data(response)['form']['errors'])
+
+        response = self.client.post(
+            reverse('google_signup'),
+            # An email in the form is ignored: it comes from Google only.
+            {'full_name': 'Alex Reyes', 'role': 'student', 'student_id': '2024-00123', 'email': 'x@evil.example'},
+        )
+        self.assertRedirects(response, '/home/#/practice', fetch_redirect_response=False)
+        user = User.objects.get()
+        self.assertEqual((user.email, user.student_id, str(user.supabase_id)), ('alex.reyes@school.edu', '2024-00123', GOOGLE_ID))
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(str(user.pk), self.client.session[SESSION_KEY])
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+    def test_new_teacher_needs_no_student_id(self):
+        self.sign_in()
+        self.client.post(reverse('google_signup'), {'full_name': 'Ms Cruz', 'role': 'teacher', 'student_id': 'x'})
+        self.assertIsNone(User.objects.get().student_id)
+
+    def test_finish_signup_without_google_goes_to_signup(self):
+        response = self.client.get(reverse('google_signup'))
+        self.assertRedirects(response, reverse('signup'), fetch_redirect_response=False)
+
+    def test_google_login_rejects_get_and_needs_csrf(self):
+        self.assertEqual(self.client.get(reverse('google_login')).status_code, 405)
+        client = self.client_class(enforce_csrf_checks=True)
+        self.assertEqual(client.post(reverse('google_login'), {'access_token': 't'}).status_code, 403)
+
+    @override_settings(SUPABASE_URL='https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY='sb_publishable_test')
+    def test_pages_carry_supabase_settings(self):
+        page = self.page_data(self.client.get(reverse('login')))
+        self.assertEqual(page['supabase'], {'url': 'https://example.supabase.co', 'publishableKey': 'sb_publishable_test'})
+        self.assertEqual(self.client.get(reverse('auth_callback')).status_code, 200)

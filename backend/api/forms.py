@@ -36,19 +36,12 @@ class LoginForm(forms.Form):
         return cleaned
 
 
-class SignupForm(forms.ModelForm):
-    password = forms.CharField(
-        strip=False,
-        error_messages={'required': 'Please create a password.'},
-    )
-    confirm = forms.CharField(
-        strip=False,
-        error_messages={'required': 'Please type your password again.'},
-    )
+class ProfileForm(forms.ModelForm):
+    """Name, role and student ID: what both ways of signing up ask for."""
 
     class Meta:
         model = User
-        fields = ['full_name', 'email', 'role', 'student_id']
+        fields = ['full_name', 'role', 'student_id']
         error_messages = {
             'full_name': {'required': 'Please enter your full name.'},
             'email': {
@@ -61,12 +54,6 @@ class SignupForm(forms.ModelForm):
     def clean_full_name(self):
         return ' '.join(self.cleaned_data['full_name'].split())
 
-    def clean_email(self):
-        email = self.cleaned_data['email'].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError('An account with this email already exists. Try logging in instead.')
-        return email
-
     def clean_student_id(self):
         student_id = (self.cleaned_data.get('student_id') or '').strip()
         if self.cleaned_data.get('role') != User.Role.STUDENT:
@@ -76,6 +63,26 @@ class SignupForm(forms.ModelForm):
         if User.objects.filter(student_id__iexact=student_id).exists():
             raise ValidationError('An account with this student ID already exists. Try logging in instead.')
         return student_id
+
+
+class SignupForm(ProfileForm):
+    password = forms.CharField(
+        strip=False,
+        error_messages={'required': 'Please create a password.'},
+    )
+    confirm = forms.CharField(
+        strip=False,
+        error_messages={'required': 'Please type your password again.'},
+    )
+
+    class Meta(ProfileForm.Meta):
+        fields = ['full_name', 'email', 'role', 'student_id']
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError('An account with this email already exists. Try logging in instead.')
+        return email
 
     def clean(self):
         cleaned = super().clean()
@@ -98,6 +105,38 @@ class SignupForm(forms.ModelForm):
     def save(self, commit=True):
         user = super().save(commit=False)
         user.set_password(self.cleaned_data['password'])
+        if commit:
+            user.save()
+        return user
+
+
+class GoogleSignupForm(ProfileForm):
+    """The rest of a new account after signing in with Google.
+
+    The email and Supabase id come from Google through Supabase Auth (see
+    api/supabase_auth.py), never from the form. The account has no password:
+    it signs in with Google only.
+    """
+
+    def __init__(self, *args, email, supabase_id, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.email = email
+        self.instance.supabase_id = supabase_id
+
+    def clean(self):
+        cleaned = super().clean()
+        email = self.instance.email
+        if User.objects.filter(email__iexact=email).exists() or User.objects.filter(
+            supabase_id=self.instance.supabase_id
+        ).exists():
+            raise ValidationError(
+                'An account with this Google email already exists. Try signing in with Google again.'
+            )
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.set_unusable_password()
         if commit:
             user.save()
         return user
