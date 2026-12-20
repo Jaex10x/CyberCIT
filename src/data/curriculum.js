@@ -1,4 +1,7 @@
-// Six-unit NetSec syllabus. Each unit: 2 reading lessons + 2 auto-graded labs.
+import { NETWORKING_LESSONS } from './networkingLessons.js'
+
+// Six-unit NetSec syllabus. Unit 1 has 15 reading lessons, the others 2 each.
+// Every unit has 2 auto-graded labs.
 export const UNITS = [
   {
     id: 'networking',
@@ -6,17 +9,26 @@ export const UNITS = [
     tag: 'Unit 1: Networking',
     title: 'Unit 1: Networking Foundations & Subnetting',
     description:
-      'Master the OSI & TCP/IP models, IPv4 CIDR subnet calculations, essential TCP/UDP ports, and packet filtering firewalls.',
-    topics: ['OSI model', 'TCP/IP', 'IPv4 & CIDR', 'Subnetting', 'Ports', 'Firewalls'],
+      'Start with how networks work, then build up through the OSI model, subnetting, protocols, switching, routing, wireless, security, and troubleshooting.',
+    topics: [
+      'OSI & TCP/IP',
+      'IP addressing',
+      'Subnetting',
+      'Protocols',
+      'Switching',
+      'Routing',
+      'Wireless',
+      'Security',
+      'Troubleshooting',
+    ],
     skills: [
       'Map protocols and hardware devices to the 7 layers of the OSI model',
       'Calculate Network ID, Broadcast address, and usable hosts from CIDR notation',
       'Write stateful firewall Access Control List (ACL) rules for common services',
     ],
     modules: [
-      { type: 'lesson', title: 'Lesson 1.1: OSI Model, TCP/IP & IPv4 Addressing', minutes: 18 },
-      { type: 'lesson', title: 'Lesson 1.2: Well-Known Ports & Firewall ACL Rules', minutes: 7 },
-      { type: 'lab', title: 'IPv4 CIDR Subnet Calculator Lab', points: 100 },
+      ...NETWORKING_LESSONS,
+      { type: 'lab', title: 'Learn Nmap Basic Command Syntax', points: 100 },
       { type: 'lab', title: 'Firewall ACL Rule Builder', points: 120 },
     ],
   },
@@ -121,3 +133,8 @@ export const UNITS = [
     ],
   },
 ]
+
+// A lesson's topic count until its notes are written, then null: reading times
+// (`minutes`) are not shown to students.
+export const lessonLength = (lesson) =>
+  lesson.minutes ? null : `${lesson.topics.length} topics`

@@ -20,7 +20,7 @@
 
     ## Curriculum
 
-    The course is organized into six units. Each unit has two lessons and two auto-graded labs.
+    The course is organized into six units. Unit 1 has 15 lessons and the other units have two each. Every unit has two auto-graded labs.
 
     | Unit | Topic |
     | --- | --- |
@@ -31,7 +31,7 @@
     | 5 | Ethical Hacking and Application Security |
     | 6 | Cloud Security and Zero Trust |
 
-    The full unit content, including lessons, labs and point values, is defined in `src/data/curriculum.js`.
+    The full unit content, including lessons, labs and point values, is defined in `src/data/curriculum.js`. The Unit 1 lessons and the topics under them are in `src/data/networkingLessons.js`.
 
     ## Tech stack
 
@@ -71,6 +71,7 @@
     | `npm run build` | Build for production into `dist/` |
     | `npm run preview` | Serve the production build locally |
     | `npm run lint` | Run ESLint on the project |
+    | `npm test` | Run the tests for the lab machine and lab checks |
 
     ## Project structure
 

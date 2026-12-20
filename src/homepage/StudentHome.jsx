@@ -9,7 +9,6 @@ import {
   STUDENT_ROUTES,
   UNIT_BY_ID,
   parseHash,
-  totalPoints,
 } from './progress.js'
 import { CoursePage, MyCourses } from './MyCourses.jsx'
 import JoinCourseDialog from './JoinCourseDialog.jsx'
@@ -17,6 +16,7 @@ import StudyPractice, { SkillTree } from './StudyPractice.jsx'
 import Playground from './Playground.jsx'
 import Certifications from './Certifications.jsx'
 import LessonPage from './LessonPage.jsx'
+import LabPage from './LabPage.jsx'
 import '../App.css'
 import './StudentHome.css'
 
@@ -40,6 +40,7 @@ const PAGE_TITLES = {
   playground: 'Playground',
   certifications: 'Certifications',
   lesson: 'Lesson',
+  lab: 'Lab',
   placeholder: 'Coming soon',
 }
 
@@ -95,7 +96,7 @@ export default function StudentHome() {
 
   // Front-end preview: enrollments live in memory, so a refresh starts empty again.
   const [enrolledCodes, setEnrolledCodes] = useState([])
-  const [progress] = useState(() => ({
+  const [progress, setProgress] = useState(() => ({
     completed: new Set(NEW_STUDENT_PROGRESS.completed),
     exams: NEW_STUDENT_PROGRESS.exams,
   }))
@@ -103,7 +104,6 @@ export default function StudentHome() {
   const [toast, setToast] = useState(null)
 
   const courses = enrolledCodes.map((code) => SAMPLE_COURSES.find((c) => c.code === code))
-  const points = totalPoints(progress.completed)
 
   // Move focus to the new page's heading on in-page navigation (not on first load).
   const lastHash = useRef(hash)
@@ -131,10 +131,16 @@ export default function StudentHome() {
     window.location.hash = STUDENT_ROUTES.course(course.code)
   }
 
+  const handleLabPass = (lab) => {
+    if (progress.completed.has(lab.id)) return // passed again after a reset
+    setProgress((p) => ({ ...p, completed: new Set([...p.completed, lab.id]) }))
+    setToast({ id: Date.now(), message: `${lab.code} passed: +${lab.points} points` })
+  }
+
   const activeTab =
     route.page === 'course'
       ? 'courses'
-      : route.page === 'skilltree' || route.page === 'lesson'
+      : ['skilltree', 'lesson', 'lab'].includes(route.page)
         ? 'practice'
         : route.page
 
@@ -158,6 +164,8 @@ export default function StudentHome() {
     page = <Certifications progress={progress} />
   } else if (route.page === 'lesson') {
     page = <LessonPage id={route.id} />
+  } else if (route.page === 'lab') {
+    page = <LabPage key={route.id} id={route.id} onPass={handleLabPass} />
   } else if (route.page === 'placeholder') {
     page = <Placeholder kind={route.kind} id={route.id} />
   } else {
@@ -176,7 +184,7 @@ export default function StudentHome() {
       <a className="skip-link" href="#sh-main">
         Skip to content
       </a>
-      <StudentHeader active={activeTab} points={points} />
+      <StudentHeader active={activeTab} />
 
       <main id="sh-main" className="sh-main">
         <div className="container sh-container">{page}</div>
@@ -202,7 +210,7 @@ export default function StudentHome() {
   )
 }
 
-function StudentHeader({ active, points }) {
+function StudentHeader({ active }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const menuButton = useRef(null)
@@ -245,10 +253,6 @@ function StudentHeader({ active, points }) {
         </nav>
 
         <div className="sh-header-actions">
-          <span className="sh-points" aria-label={`${points} points`}>
-            <Icon name="zap" size={15} />
-            <span aria-hidden="true">{points} pts</span>
-          </span>
           <AccountMenu />
           <button
             ref={menuButton}
@@ -346,7 +350,8 @@ function AccountMenu() {
   )
 }
 
-// Lab, exam and profile pages are not built yet, nor lessons without notes.
+// Exam and profile pages are not built yet, nor labs without a guide, nor lessons
+// without notes or topics.
 function Placeholder({ kind, id }) {
   const activity = ACTIVITY_BY_ID[id]
   const unit = UNIT_BY_ID[id]

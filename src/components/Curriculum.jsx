@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import Icon from './Icon.jsx'
-import { UNITS } from '../data/curriculum.js'
+import { UNITS, lessonLength } from '../data/curriculum.js'
 import { ROUTES } from '../data/site.jsx'
 
 export default function Curriculum() {
@@ -98,18 +98,19 @@ export default function Curriculum() {
 
           <div className="unit-modules">
             <p className="mini-label">Included Unit Modules &amp; Labs</p>
-            <ul className="module-list">
-              {unit.modules.map((m) => (
-                <li className={`module module--${m.type}`} key={m.title}>
-                  <span className="module-icon">
-                    <Icon name={m.type === 'lab' ? 'zap' : 'bookOpen'} size={17} />
-                  </span>
-                  <span className="module-title">{m.title}</span>
-                  <span className="module-meta">
-                    {m.type === 'lab' ? `+${m.points} pts` : `${m.minutes} min read`}
-                  </span>
-                </li>
-              ))}
+            <ul className={`module-list${unit.modules.length > 6 ? ' is-long' : ''}`}>
+              {unit.modules.map((m) => {
+                const meta = m.type === 'lab' ? null : lessonLength(m)
+                return (
+                  <li className={`module module--${m.type}`} key={m.title}>
+                    <span className="module-icon">
+                      <Icon name={m.type === 'lab' ? 'zap' : 'bookOpen'} size={17} />
+                    </span>
+                    <span className="module-title">{m.title}</span>
+                    {meta && <span className="module-meta">{meta}</span>}
+                  </li>
+                )
+              })}
             </ul>
           </div>
         </div>

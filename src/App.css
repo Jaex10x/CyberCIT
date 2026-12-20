@@ -1087,6 +1087,16 @@
   height: 36px;
   border-radius: 9px;
 }
+.module-list.is-long {
+  gap: 8px;
+}
+.module-list.is-long .module {
+  padding: 9px 14px;
+}
+.module-list.is-long .module-icon {
+  width: 30px;
+  height: 30px;
+}
 .module--lesson .module-icon {
   background: var(--blue-tint);
   color: var(--blue);
@@ -1107,10 +1117,6 @@
   font-size: 13px;
   color: var(--text-subtle);
   white-space: nowrap;
-}
-.module--lab .module-meta {
-  font-weight: 600;
-  color: var(--green-deep);
 }
 
 @media (max-width: 1024px) {

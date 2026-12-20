@@ -1,4 +1,5 @@
 import Icon from '../components/Icon.jsx'
+import { lessonLength } from '../data/curriculum.js'
 import {
   STUDENT_ROUTES,
   UNIT_BY_ID,
@@ -73,6 +74,7 @@ export function MyCourses({ student, courses, completed, onJoin }) {
 
 function UpNext({ course, unit, activity }) {
   const isLesson = activity.type === 'lesson'
+  const meta = isLesson ? lessonLength(activity) : null
   return (
     <div className="sh-upnext">
       <span className="sh-upnext-icon">
@@ -86,9 +88,7 @@ function UpNext({ course, unit, activity }) {
           {isLesson ? `Lesson ${activity.code}: ${activity.title}` : `${activity.code}: ${activity.title}`}
         </p>
       </div>
-      <span className="sh-upnext-meta">
-        {isLesson ? `${activity.minutes} min` : `+${activity.points} pts`}
-      </span>
+      {meta && <span className="sh-upnext-meta">{meta}</span>}
       <a className={`btn ${isLesson ? 'btn-primary' : 'btn-success'}`} href={activity.href}>
         <Icon name="play" size={15} />
         {isLesson ? 'Start lesson' : 'Start lab'}

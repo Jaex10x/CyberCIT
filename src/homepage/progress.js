@@ -1,10 +1,12 @@
 // Activities, points and progress for the student home, all derived from the
 // curriculum and the student's progress record. Nothing here is hard-coded.
 import { UNITS } from '../data/curriculum.js'
+import { hasLabGuide } from '../data/labs.js'
 import { LESSON_NOTES } from '../data/lessons.js'
 
-// Lab and exam pages are not built yet, nor lessons without notes in
-// data/lessons.js: these hash routes show a placeholder until they are.
+// Exam pages are not built yet, nor labs without a guide in data/labs.js, nor
+// lessons with neither notes in data/lessons.js nor a topic outline: their
+// routes show a placeholder.
 export const STUDENT_ROUTES = {
   home: '/home',
   logIn: '/login',
@@ -114,14 +116,6 @@ export function courseProgress(course, completed) {
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0, state: stateFor(done, total) }
 }
 
-// Points come from passed labs only. Playground practice gives none.
-export function totalPoints(completed) {
-  return ALL_ACTIVITIES.reduce(
-    (sum, a) => (a.type === 'lab' && completed.has(a.id) ? sum + a.points : sum),
-    0,
-  )
-}
-
 // 'locked' | 'unlocked' | 'passed'
 export function examState(unitId, progress) {
   const result = progress.exams[unitId]
@@ -140,7 +134,8 @@ export function parseHash(hash) {
   if (page === 'courses' && param) return { page: 'course', code: param.toUpperCase() }
   if (page === 'practice' && param) return { page: 'skilltree', id: param }
   if (PAGES.includes(page)) return { page }
-  if (page === 'lesson' && LESSON_NOTES[param]) return { page: 'lesson', id: param }
+  if (page === 'lesson' && (LESSON_NOTES[param] || ACTIVITY_BY_ID[param]?.topics)) return { page: 'lesson', id: param }
+  if (page === 'lab' && hasLabGuide(param)) return { page: 'lab', id: param }
   if (page === 'lesson' || page === 'lab' || page === 'exam' || page === 'profile') {
     return { page: 'placeholder', kind: page, id: param }
   }
