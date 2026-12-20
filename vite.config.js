@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer'
 import fs from 'node:fs'
 import http from 'node:http'
+import net from 'node:net'
 import path from 'node:path'
 import process from 'node:process'
 import react from '@vitejs/plugin-react'
@@ -9,6 +10,20 @@ import { defineConfig, loadEnv } from 'vite'
 // The Django backend (CyberCIt-backend, `python manage.py runserver`).
 const DEFAULT_BACKEND = 'http://127.0.0.1:8000'
 
+// Answers "up" or "down": whether Django is running.
+const DJANGO_STATUS_PATH = '/__django-status'
+
+// Added to pages loaded while Django is down. They have no CSRF token, so their
+// forms would fail with "CSRF token missing" once Django is up. Reload them then.
+const RELOAD_WHEN_DJANGO_IS_UP = `<script type="module">
+  const timer = setInterval(async () => {
+    const status = await fetch('${DJANGO_STATUS_PATH}').then((r) => r.text()).catch(() => 'down')
+    if (status !== 'up') return
+    clearInterval(timer)
+    location.replace(location.href)
+  }, 1000)
+</script>`
+
 const PAGE_DATA_RE = /<script id="page-data" type="application\/json">[\s\S]*?<\/script>/
 
 // Under `npm run dev`, Django still owns the pages: forms post to it (/login/,
@@ -16,7 +31,7 @@ const PAGE_DATA_RE = /<script id="page-data" type="application\/json">[\s\S]*?<\
 // errors) into each page. This sends page loads and form posts to Django, then
 // moves its page data into Vite's own index.html, so hot reload keeps working.
 // The Host header is kept, so Django's CSRF check sees the page's own origin.
-// If Django is not running, pages load without page data, as before.
+// If Django is not running, pages load without page data, and reload once it is.
 function djangoDevBridge(backend) {
   const target = new URL(backend)
 
@@ -35,6 +50,24 @@ function djangoDevBridge(backend) {
     name: 'django-dev-bridge',
     apply: 'serve',
     configureServer(server) {
+      // Vite's own index.html, with extra tags at the end of its <head>.
+      async function renderIndex(req, headTags) {
+        const index = fs.readFileSync(path.join(server.config.root, 'index.html'), 'utf8')
+        const html = await server.transformIndexHtml(req.originalUrl ?? req.url, index)
+        return html.replace('</head>', () => `${headTags}\n</head>`)
+      }
+
+      server.middlewares.use(DJANGO_STATUS_PATH, (req, res) => {
+        const socket = net.connect(Number(target.port) || 80, target.hostname)
+        const answer = (status) => {
+          socket.destroy()
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(status)
+        }
+        socket.once('connect', () => answer('up'))
+        socket.once('error', () => answer('down'))
+      })
+
       server.middlewares.use((req, res, next) => {
         if (!forDjango(req)) return next()
 
@@ -62,9 +95,7 @@ function djangoDevBridge(backend) {
                 return res.end(body)
               }
               try {
-                const index = fs.readFileSync(path.join(server.config.root, 'index.html'), 'utf8')
-                let html = await server.transformIndexHtml(req.originalUrl ?? req.url, index)
-                html = html.replace('</head>', `${pageData}\n</head>`)
+                const html = await renderIndex(req, pageData)
                 const outHeaders = { ...djangoRes.headers }
                 delete outHeaders['content-length']
                 res.writeHead(djangoRes.statusCode, outHeaders)
@@ -75,8 +106,18 @@ function djangoDevBridge(backend) {
             })
           },
         )
-        upstream.on('error', () => {
-          if (req.method === 'GET' || req.method === 'HEAD') return next()
+        upstream.on('error', async () => {
+          if (req.method === 'GET' || req.method === 'HEAD') {
+            if (path.extname(new URL(req.url, 'http://dev').pathname)) return next()
+            try {
+              const html = await renderIndex(req, RELOAD_WHEN_DJANGO_IS_UP)
+              res.setHeader('Content-Type', 'text/html; charset=utf-8')
+              res.setHeader('Cache-Control', 'no-store')
+              return res.end(html)
+            } catch (err) {
+              return next(err)
+            }
+          }
           res.statusCode = 502
           res.setHeader('Content-Type', 'text/plain; charset=utf-8')
           res.end(

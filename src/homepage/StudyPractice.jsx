@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import TopicArt from '../components/TopicArt.jsx'
+import { lessonLength } from '../data/curriculum.js'
+import TopicList from './TopicList.jsx'
 import {
-  ALL_ACTIVITIES,
   ALL_UNITS,
   PASSING_SCORE,
   STUDENT_ROUTES,
@@ -10,14 +11,11 @@ import {
   UNIT_BY_ID,
   examState,
   plural,
-  totalPoints,
 } from './progress.js'
 
 // Study & practice follows a "learn hub" layout:
 //   hub (#/practice): featured skill trees → exam prep → all activities → CTA
 //   skill tree (#/practice/:unitId): header + topic pills, learning path
-
-const DIFFICULTY_TONE = { Beginner: 'green', Intermediate: 'sky', Advanced: 'navy' }
 
 const TYPE_FILTERS = [
   { id: 'all', label: 'All' },
@@ -32,12 +30,6 @@ const EXAM_TONE = { passed: 'green', unlocked: 'blue', locked: 'muted' }
 // ---------------------------------------------------------------------------
 
 export default function StudyPractice({ progress }) {
-  const { completed } = progress
-  const lessons = ALL_ACTIVITIES.filter((a) => a.type === 'lesson')
-  const labs = ALL_ACTIVITIES.filter((a) => a.type === 'lab')
-  const lessonsRead = lessons.filter((a) => completed.has(a.id)).length
-  const labsPassed = labs.filter((a) => completed.has(a.id)).length
-
   return (
     <section className="sh-section" aria-labelledby="sh-page-title">
       <div className="sh-page-head">
@@ -48,33 +40,15 @@ export default function StudyPractice({ progress }) {
           </h1>
           <p className="sh-lead">
             Pick a skill tree and learn by doing. Every lesson, lab and mastery exam is open to
-            you, in a course or not. A lab gives points when all {TEST_CASES_PER_LAB} test cases
+            you, in a course or not. You pass a lab when all {TEST_CASES_PER_LAB} test cases
             pass.
           </p>
         </div>
-        <dl className="sh-tally">
-          <div>
-            <dt>Lessons read</dt>
-            <dd>
-              {lessonsRead}/{lessons.length}
-            </dd>
-          </div>
-          <div>
-            <dt>Labs passed</dt>
-            <dd>
-              {labsPassed}/{labs.length}
-            </dd>
-          </div>
-          <div>
-            <dt>Points</dt>
-            <dd>{totalPoints(completed)}</dd>
-          </div>
-        </dl>
       </div>
 
       <FeaturedTrees />
       <ExamPrep progress={progress} />
-      <AllActivities completed={completed} />
+      <AllActivities completed={progress.completed} />
       <PlaygroundCta />
     </section>
   )
@@ -332,9 +306,8 @@ function ActivityCard({ unit, activity: a, done }) {
   const tags = [
     unit.tab,
     isLab ? 'Lab' : 'Lesson',
-    isLab ? a.difficulty : `${a.minutes} min read`,
-    ...(isLab ? [`+${a.points} pts`] : []),
-  ]
+    isLab ? a.difficulty : lessonLength(a),
+  ].filter(Boolean)
   const hidden = tags.slice(VISIBLE_TAGS)
 
   return (
@@ -419,6 +392,7 @@ export function SkillTree({ unitId, progress }) {
   }
 
   const { completed } = progress
+  const nextUp = unit.activities.find((a) => !completed.has(a.id))
 
   return (
     <section className="sh-section" aria-labelledby="sh-page-title">
@@ -463,6 +437,7 @@ export function SkillTree({ unitId, progress }) {
                 {unit.activities.map((a, i) => {
                   const done = completed.has(a.id)
                   const isLab = a.type === 'lab'
+                  const length = isLab ? null : lessonLength(a)
                   return (
                     <li key={a.id} className={`sp-step${done ? ' is-done' : ''}`}>
                       <span className="sp-step-num" aria-hidden="true">
@@ -470,20 +445,18 @@ export function SkillTree({ unitId, progress }) {
                       </span>
                       <div className="sp-step-main">
                         <h3 className="sp-step-title">{a.title}</h3>
-                        <p className="sh-item-meta">
-                          <span className={`sh-tag${isLab ? ` is-${DIFFICULTY_TONE[a.difficulty]}` : ' is-sky'}`}>
-                            {isLab ? `${a.code} · ${a.difficulty}` : `Lesson ${a.code}`}
-                          </span>
-                          {isLab ? (
-                            <span className="sh-meta-mono sh-meta-pts">+{a.points} pts</span>
-                          ) : (
-                            <span className="sh-meta-mono">
-                              <Icon name="clock" size={14} />
-                              {a.minutes} min
-                            </span>
-                          )}
-                          {done && <span className="sh-tag is-green">{isLab ? 'Passed' : 'Read'}</span>}
-                        </p>
+                        {(!isLab || done) && (
+                          <p className="sh-item-meta">
+                            {!isLab && <span className="sh-tag is-sky">Lesson {a.code}</span>}
+                            {length && (
+                              <span className="sh-meta-mono">
+                                <Icon name="bookOpen" size={14} />
+                                {length}
+                              </span>
+                            )}
+                            {done && <span className="sh-tag is-green">{isLab ? 'Passed' : 'Read'}</span>}
+                          </p>
+                        )}
                       </div>
                       <a
                         className={`btn ${isLab ? 'btn-success' : 'btn-soft'} sh-btn-sm`}
@@ -493,6 +466,14 @@ export function SkillTree({ unitId, progress }) {
                         {isLab ? 'Start lab' : 'Read'}
                         <span className="sh-sr-only">: {a.title}</span>
                       </a>
+                      {a.topics && (
+                        <details className="sp-step-topics" open={a === nextUp}>
+                          <summary>
+                            Topics<span className="sh-sr-only"> in {a.title}</span>
+                          </summary>
+                          <TopicList topics={a.topics} />
+                        </details>
+                      )}
                     </li>
                   )
                 })}

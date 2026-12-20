@@ -1,8 +1,11 @@
 import Icon from '../components/Icon.jsx'
+import { lessonLength } from '../data/curriculum.js'
 import { LESSON_NOTES } from '../data/lessons.js'
 import { ALL_UNITS, STUDENT_ROUTES } from './progress.js'
+import TopicList from './TopicList.jsx'
 
-// Reading page for a lesson with notes in data/lessons.js (#/lesson/:id).
+// Reading page for a lesson (#/lesson/:id): its notes from data/lessons.js, or
+// its topic outline if the notes are not written yet.
 // Class names start with ls-.
 
 export default function LessonPage({ id }) {
@@ -11,6 +14,7 @@ export default function LessonPage({ id }) {
   const index = unit.activities.findIndex((a) => a.id === id)
   const lesson = unit.activities[index]
   const next = unit.activities[index + 1]
+  const length = lessonLength(lesson)
 
   return (
     <section className="sh-section" aria-labelledby="sh-page-title">
@@ -26,35 +30,72 @@ export default function LessonPage({ id }) {
         <h1 id="sh-page-title" tabIndex={-1} className="sh-title">
           {lesson.title}
         </h1>
-        <p className="sh-lead">{notes.summary}</p>
+        {notes && <p className="sh-lead">{notes.summary}</p>}
         <p className="sh-item-meta ls-meta">
           <span className="sh-tag is-sky">Lesson {lesson.code}</span>
-          <span className="sh-meta-mono">
-            <Icon name="clock" size={14} />
-            {lesson.minutes} min read
-          </span>
+          {length && (
+            <span className="sh-meta-mono">
+              <Icon name="bookOpen" size={14} />
+              {length}
+            </span>
+          )}
         </p>
       </header>
 
-      <div className="ls-layout">
+      {notes ? (
+        <Notes notes={notes} topics={lesson.topics} next={next} />
+      ) : (
         <article className="ls-article">
-          {notes.sections.map((s) => (
-            <section
-              key={s.id}
-              className={`ls-section${s.part ? ' has-part' : ''}`}
-              aria-labelledby={`ls-${s.id}`}
-            >
-              {s.part && <p className="ls-part-label">{s.part}</p>}
-              <h2 id={`ls-${s.id}`} className="ls-h2" tabIndex={-1}>
-                {s.title}
-              </h2>
-              {s.blocks.map((b, i) => (
-                <Block key={i} block={b} />
-              ))}
-            </section>
-          ))}
-
+          <section className="ls-section" aria-labelledby="ls-topics">
+            <h2 id="ls-topics" className="ls-h2">
+              Topics in this lesson
+            </h2>
+            <TopicList topics={lesson.topics} />
+          </section>
           <footer className="ls-foot">
+            <p className="ls-credit">The reading notes for this lesson are still being written.</p>
+            <NextLink next={next} />
+          </footer>
+        </article>
+      )}
+    </section>
+  )
+}
+
+function Notes({ notes, topics, next }) {
+  return (
+    <div className="ls-layout">
+      <article className="ls-article">
+        {topics && (
+          <details className="ls-topics">
+            <summary>Topics in this lesson</summary>
+            <TopicList topics={topics} />
+          </details>
+        )}
+        {notes.sections.map((s) => (
+          <section
+            key={s.id}
+            className={`ls-section${s.part ? ' has-part' : ''}`}
+            aria-labelledby={`ls-${s.id}`}
+          >
+            {s.part && <p className="ls-part-label">{s.part}</p>}
+            {s.partIntro && <p className="ls-p ls-part-intro">{s.partIntro}</p>}
+            <h2 id={`ls-${s.id}`} className="ls-h2" tabIndex={-1}>
+              {s.title}
+            </h2>
+            {s.blocks.map((b, i) => (
+              <Block key={i} block={b} />
+            ))}
+          </section>
+        ))}
+
+        <footer className="ls-foot">
+          {notes.partial && (
+            <p className="ls-credit">
+              Notes for the other topics in this lesson are still being written.
+            </p>
+          )}
+          {notes.source && (
             <p className="ls-credit">
               {notes.source.covers} adapted from{' '}
               <a href={notes.source.href} target="_blank" rel="noreferrer">
@@ -62,39 +103,44 @@ export default function LessonPage({ id }) {
               </a>{' '}
               ({notes.source.license} license).
             </p>
-            {next && (
-              <a className="ls-next" href={next.href}>
-                <span className="ls-next-kicker">Up next</span>
-                <span className="ls-next-title">
-                  {next.type === 'lab' ? next.code : `Lesson ${next.code}`}: {next.title}
-                </span>
-                <Icon name="arrowRight" size={18} />
-              </a>
-            )}
-          </footer>
-        </article>
+          )}
+          <NextLink next={next} />
+        </footer>
+      </article>
 
-        <aside className="ls-side" aria-label="Lesson contents">
-          <nav className="sp-panel" aria-labelledby="ls-toc-title">
-            <h2 id="ls-toc-title" className="sp-panel-title">
-              <Icon name="bookOpen" size={18} />
-              On this page
-            </h2>
-            <ol className="ls-toc">
-              {notes.sections.map((s) => (
-                <li key={s.id}>
-                  {s.part && <span className="ls-toc-part">{s.part}</span>}
-                  {/* The app routes on the URL hash, so jump without changing it. */}
-                  <a href={`#ls-${s.id}`} onClick={(e) => jumpTo(e, `ls-${s.id}`)}>
-                    {s.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        </aside>
-      </div>
-    </section>
+      <aside className="ls-side" aria-label="Lesson contents">
+        <nav className="sp-panel" aria-labelledby="ls-toc-title">
+          <h2 id="ls-toc-title" className="sp-panel-title">
+            <Icon name="bookOpen" size={18} />
+            On this page
+          </h2>
+          <ol className="ls-toc">
+            {notes.sections.map((s) => (
+              <li key={s.id}>
+                {s.part && <span className="ls-toc-part">{s.part}</span>}
+                {/* The app routes on the URL hash, so jump without changing it. */}
+                <a href={`#ls-${s.id}`} onClick={(e) => jumpTo(e, `ls-${s.id}`)}>
+                  {s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+    </div>
+  )
+}
+
+function NextLink({ next }) {
+  if (!next) return null
+  return (
+    <a className="ls-next" href={next.href}>
+      <span className="ls-next-kicker">Up next</span>
+      <span className="ls-next-title">
+        {next.type === 'lab' ? next.code : `Lesson ${next.code}`}: {next.title}
+      </span>
+      <Icon name="arrowRight" size={18} />
+    </a>
   )
 }
 
@@ -109,13 +155,62 @@ function Block({ block: b }) {
   switch (b.type) {
     case 'p':
       return <p className="ls-p">{b.text}</p>
-    case 'list':
+    case 'example':
       return (
-        <ul className="ls-list">
+        <p className="ls-example">
+          <strong>Example:</strong> {b.text}
+        </p>
+      )
+    case 'image':
+      return (
+        <img
+          className={`ls-image${b.diagram ? ' is-diagram' : ''}`}
+          src={b.src}
+          width={b.width}
+          height={b.height}
+          alt={b.alt}
+          loading="lazy"
+        />
+      )
+    case 'list': {
+      const List = b.ordered ? 'ol' : 'ul'
+      return (
+        <List className="ls-list">
           {b.items.map((t) => (
             <li key={t}>{t}</li>
           ))}
-        </ul>
+        </List>
+      )
+    }
+    case 'terms':
+      return (
+        <dl className="ls-terms">
+          {b.items.map(({ term, text, points, example, image }) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{text}</dd>
+              {points && (
+                <dd>
+                  <ul className="ls-list">
+                    {points.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </dd>
+              )}
+              {example && (
+                <dd className="ls-example">
+                  <strong>Example:</strong> {example}
+                </dd>
+              )}
+              {image && (
+                <dd className="ls-terms-image">
+                  <img className="ls-image" {...image} loading="lazy" />
+                </dd>
+              )}
+            </div>
+          ))}
+        </dl>
       )
     case 'callout':
       return (
