@@ -1,0 +1,133 @@
+.patch {
+  max-width: 1760px;
+  margin-inline: auto;
+}
+.patch-switch {
+  position: relative;
+  aspect-ratio: 1440 / 530;
+}
+.patch-switch > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.patch-switch.is-empty > :not(.patch-empty),
+.patch-switch.is-playing > :not(canvas),
+.patch-switch.is-full > :not(.patch-full) {
+  visibility: hidden;
+}
+
+/* Twelve equal columns, one under each cable. */
+.patch-areas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Names in the first row and areas in the second, level across all four. */
+.patch-area {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+}
+.patch-area ul {
+  grid-row: 1;
+}
+.patch-area-name {
+  grid-row: 2;
+}
+.patch-area ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.patch-area a {
+  display: block;
+  height: 100%;
+  padding: 11px 6px 16px;
+  text-align: center;
+}
+.patch-area strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  hyphens: manual;
+}
+.patch-area a span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+.patch-area a:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--pair);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.patch-area-name {
+  margin: 0 14px;
+  padding: 14px 0 34px;
+  border-top: 4px solid var(--pair);
+}
+.patch-area h2 {
+  font-size: 22px;
+}
+.patch-area-name p {
+  max-width: 19rem;
+  margin-top: 4px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Too narrow for names under cables: the topics become a list, each on its cable. */
+@media (max-width: 1200px) {
+  .patch-switch {
+    aspect-ratio: auto;
+    height: clamp(210px, 44vw, 400px);
+  }
+  .patch-switch img {
+    object-fit: cover;
+    object-position: 0 0;
+  }
+  .patch-areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 40px;
+    padding: 32px 24px 48px;
+  }
+  .patch-area {
+    display: flex;
+    flex-direction: column;
+    grid-row: auto;
+    gap: 14px;
+  }
+  .patch-area ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .patch-area a {
+    padding: 9px 16px;
+    border-left: 8px solid var(--pair);
+    text-align: left;
+  }
+  .patch-area strong {
+    font-size: 18px;
+  }
+  .patch-area a span {
+    font-size: 15px;
+  }
+  .patch-area-name {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 640px) {
+  .patch-areas {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 20px;
+  }
+}

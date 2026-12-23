@@ -1,17 +1,32 @@
 // The simulated machine's files: a map from absolute path to
-// { type: 'file' | 'dir', content, time, root }, `root` meaning owned by root.
+// { type: 'file' | 'dir', content, time, owner, mode }. In the functions, `root`
+// means the command runs with sudo, which skips the permission checks.
 // Functions that change files return an error message, or '' when they worked.
 
 const parentOf = (path) => path.slice(0, path.lastIndexOf('/')) || '/'
 
-export function createFiles({ now, home, seed }) {
+const USER = 'student'
+const ownerOf = (root) => (root ? 'root' : USER)
+
+export function createFiles({ now, home, seed, folders = [] }) {
   const files = new Map()
 
-  const addDir = (path, root) => files.set(path, { type: 'dir', time: now(), root })
-  for (const dir of ['/', '/etc', '/home', '/usr', '/usr/bin', '/var']) addDir(dir, true)
-  for (const dir of ['/tmp', home, `${home}/project`]) addDir(dir, false)
-  for (const [path, content] of Object.entries(seed)) {
-    files.set(path, { type: 'file', content, time: now(), root: true })
+  const addDir = (path, owner, mode = 0o755) => files.set(path, { type: 'dir', time: now(), owner, mode })
+  // Folders on the way to a path that are not there yet.
+  function addParents(path, owner) {
+    const parent = parentOf(path)
+    if (files.has(parent)) return
+    if (parent !== '/') addParents(parent, owner)
+    addDir(parent, parent.startsWith(`${home}/`) ? USER : owner)
+  }
+  for (const { path, owner, mode } of folders) {
+    addParents(path, 'root')
+    addDir(path, owner, mode)
+  }
+  for (const [path, file] of Object.entries(seed)) {
+    const { content, owner = 'root', mode = 0o644 } = typeof file === 'string' ? { content: file } : file
+    addParents(path, owner)
+    files.set(path, { type: 'file', content, time: now(), owner, mode })
   }
 
   const entry = (path) => files.get(path) ?? null
@@ -49,8 +64,21 @@ export function createFiles({ now, home, seed }) {
       .map((i) => dir + i.name)
   }
 
-  function readFile(path) {
+  // Whether the user may read a path: its own read bit, and every folder above it.
+  function canRead(path, root = false) {
+    if (root) return true
+    const allows = (e, bit) => !e || Boolean(e.mode & (e.owner === USER ? bit * 64 : bit))
+    if (!allows(entry(path), 4)) return false
+    for (let dir = path; dir !== '/'; ) {
+      dir = parentOf(dir)
+      if (!allows(entry(dir), 1)) return false
+    }
+    return true
+  }
+
+  function readFile(path, { root = false } = {}) {
     if (path === '/dev/null') return { text: '' }
+    if (!canRead(path, root)) return { error: 'Permission denied' }
     const e = entry(path)
     if (!e) return { error: 'No such file or directory' }
     return e.type === 'dir' ? { error: 'Is a directory' } : { text: e.content }
@@ -63,7 +91,10 @@ export function createFiles({ now, home, seed }) {
     const parent = entry(parentOf(path))
     if (!parent) return 'No such file or directory'
     if (parent.type !== 'dir') return 'Not a directory'
-    return canWrite(path, root) ? '' : 'Permission denied'
+    if (!canWrite(path, root)) return 'Permission denied'
+    const e = entry(path)
+    const locked = e?.type === 'file' && !root && !(e.owner === USER ? e.mode & 0o200 : e.mode & 0o002)
+    return locked ? 'Permission denied' : ''
   }
 
   function writeFile(path, text, { append = false, root = false } = {}) {
@@ -73,7 +104,9 @@ export function createFiles({ now, home, seed }) {
     const error = writeError(path, root)
     if (error) return error
     const content = append && e ? e.content + text : text
-    files.set(path, { type: 'file', content, time: now(), root: e?.root ?? root })
+    files.set(path, {
+      type: 'file', content, time: now(), owner: e?.owner ?? ownerOf(root), mode: e?.mode ?? 0o644,
+    })
     return ''
   }
 
@@ -81,7 +114,7 @@ export function createFiles({ now, home, seed }) {
     const error =
       (parents && !entry(parentOf(path)) && makeDir(parentOf(path), { parents, root })) ||
       writeError(path, root)
-    if (!error) addDir(path, root)
+    if (!error) addDir(path, ownerOf(root))
     return error
   }
 
@@ -96,7 +129,7 @@ export function createFiles({ now, home, seed }) {
     if (error) return error
     if (entry(to)?.type === 'dir') return 'Is a directory'
     for (const [p, e] of tree(from)) {
-      files.set(to + p.slice(from.length), { ...e, time: now(), root })
+      files.set(to + p.slice(from.length), { ...e, time: now(), owner: ownerOf(root) })
     }
     return ''
   }
@@ -106,5 +139,13 @@ export function createFiles({ now, home, seed }) {
     return copy(from, to, { root }) || remove(from, { root })
   }
 
-  return { entry, resolvePath, list, glob, readFile, writeFile, makeDir, remove, copy, move }
+  function change(path, changes, { root = false } = {}) {
+    const e = entry(path)
+    if (!e) return 'No such file or directory'
+    if (!root && e.owner !== USER) return 'Operation not permitted'
+    files.set(path, { ...e, ...changes })
+    return ''
+  }
+
+  return { entry, resolvePath, list, tree, glob, canRead, readFile, writeFile, makeDir, remove, copy, move, change }
 }

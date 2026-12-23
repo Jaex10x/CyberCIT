@@ -95,3 +95,34 @@ test('range scan must include this machine', () => {
   m.run(1, 'nmap -p 7777 172.18.0.1-10 > network_scan.txt')
   assert.equal(range.check(m).pass, true)
 })
+
+// ---- The other labs -----------------------------------------------------------
+
+const TIGHT_POLICY = JSON.stringify({
+  Statement: [{ Effect: 'Allow', Action: 's3:PutObject', Resource: 'arn:aws:s3:::school-backups/*' }],
+})
+
+for (const [id, guide] of Object.entries(LAB_GUIDES).filter(([key]) => key !== 'networking-lab-1')) {
+  test(`${id}: fails on a fresh machine, passes with the commands it shows`, () => {
+    const fresh = createMachine()
+    for (const s of guide.steps) assert.equal(s.check(fresh).pass, false, s.title)
+
+    const m = createMachine()
+    for (const s of guide.steps) {
+      for (const block of s.blocks.filter((b) => b.type === 'command')) {
+        const seen = m.getSnapshot().terminals[0].lines.at(-1)?.key ?? -1
+        m.run(1, block.text)
+        if (m.getSnapshot().terminals[0].foreground?.type === 'editor') {
+          m.saveEditor(1, TIGHT_POLICY)
+          m.closeEditor(1)
+        }
+        const errors = m.getSnapshot().terminals[0].lines.filter((l) => l.key > seen && l.kind === 'err').map((l) => l.text)
+        // These show an error on purpose.
+        const expected = /^(cat \/etc\/shadow|\.\/check\.sh|sha256sum -c)/.test(block.text)
+        if (!expected) assert.deepEqual(errors, [], block.text)
+      }
+      const r = s.check(m)
+      assert.equal(r.pass, true, `${s.title}: ${r.message}`)
+    }
+  })
+}

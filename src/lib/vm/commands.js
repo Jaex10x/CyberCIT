@@ -1,44 +1,13 @@
+import { fail, flagsOf, lines, ok, readInput, splitLines } from './cli.js'
 import { runNmap } from './nmap.js'
+import { TOOLS, modeText } from './tools.js'
 
 // The programs on the simulated machine. Each one is (ctx, args) → result:
 //   ctx:    { machine, term, root, stdin, tty }
 //   result: { out, err, code, foreground }, all optional. `foreground` keeps the
 //           terminal busy (a listener or the nano editor) until it is stopped.
 
-const ok = (out = '') => ({ out, code: 0 })
-const fail = (err, code = 1) => ({ err: `${err}\n`, code })
-const lines = (list) => (list.length > 0 ? `${list.join('\n')}\n` : '')
-const splitLines = (text) => (text === '' ? [] : text.replace(/\n$/, '').split('\n'))
-
-// ['-la', 'x'] → { flags: Set(l, a), rest: ['x'] }
-function flagsOf(args) {
-  const flags = new Set()
-  const rest = []
-  for (const a of args) {
-    if (/^-[a-zA-Z0-9]+$/.test(a)) for (const f of a.slice(1)) flags.add(f)
-    else if (a !== '--') rest.push(a)
-  }
-  return { flags, rest }
-}
-
 // ---- Files -----------------------------------------------------------------
-
-// Text of the named files, or of the pipe when none are named.
-function readInput(name, { machine, term, stdin }, files) {
-  if (files.length === 0) {
-    return stdin === null
-      ? { texts: [], err: `${name}: give a file name, for example: ${name} notes.txt\n` }
-      : { texts: [{ text: stdin }], err: '' }
-  }
-  let err = ''
-  const texts = []
-  for (const file of files) {
-    const { text, error } = machine.readFile(machine.resolvePath(term, file))
-    if (error) err += `${name}: ${file}: ${error}\n`
-    else texts.push({ file, text })
-  }
-  return { texts, err }
-}
 
 function cat(ctx, args) {
   const { flags, rest } = flagsOf(args)
@@ -134,16 +103,18 @@ function tee({ machine, term, root, stdin }, args) {
 // One line of `ls -l`.
 function longRow(name, entry) {
   const dir = entry.type === 'dir'
-  const owner = entry.root ? 'root   ' : 'student'
+  const owner = entry.owner.padEnd(8)
   const size = String(dir ? 4096 : entry.content.length).padStart(6)
   const time = new Date(entry.time)
   const month = time.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
   const day = String(time.getUTCDate()).padStart(2)
   const when = `${month} ${day} ${time.toISOString().slice(11, 16)}`
-  return `${dir ? 'drwxr-xr-x' : '-rw-r--r--'} 1 ${owner} ${owner} ${size} ${when} ${name}`
+  return `${modeText(entry)} 1 ${owner}${owner}${size} ${when} ${name}`
 }
 
-function ls({ machine, term, tty }, args) {
+const parentOf = (path) => path.slice(0, path.lastIndexOf('/')) || '/'
+
+function ls({ machine, term, tty, root }, args) {
   const { flags, rest } = flagsOf(args)
   const targets = rest.length > 0 ? rest : ['.']
   const onOneLine = tty && !flags.has('l') && !flags.has('1')
@@ -156,9 +127,16 @@ function ls({ machine, term, tty }, args) {
       err += `ls: cannot access '${target}': No such file or directory\n`
       continue
     }
+    if (!machine.canRead(path, root)) {
+      err += `ls: cannot open '${target}': Permission denied\n`
+      continue
+    }
     const items =
       entry.type === 'dir' && !flags.has('d')
-        ? machine.list(path).filter((i) => flags.has('a') || !i.name.startsWith('.'))
+        ? [
+            ...(flags.has('a') ? ['.', '..'].map((name) => ({ name, entry: machine.entry(name === '.' ? path : parentOf(path)) })) : []),
+            ...machine.list(path).filter((i) => flags.has('a') || flags.has('A') || !i.name.startsWith('.')),
+          ]
         : [{ name: target, entry }]
     const rows = items.map((i) => (flags.has('l') ? longRow(i.name, i.entry) : i.name))
     const text = onOneLine && rows.length > 0 ? `${rows.join('  ')}\n` : lines(rows)
@@ -174,6 +152,7 @@ function cd({ machine, term }, args) {
   const entry = machine.entry(path)
   if (!entry) return fail(`bash: cd: ${target}: No such file or directory`)
   if (entry.type !== 'dir') return fail(`bash: cd: ${target}: Not a directory`)
+  if (!machine.canRead(path)) return fail(`bash: cd: ${target}: Permission denied`)
   term.previousDir = term.cwd
   term.cwd = path
   return ok(target === '-' ? `${path}\n` : '')
@@ -250,6 +229,7 @@ function copyOrMove(name) {
       if (entry.type === 'dir' && name === 'cp' && !flags.has('r') && !flags.has('R')) {
         return `cp: -r not specified; omitting directory '${source}'`
       }
+      if (name === 'cp' && !machine.canRead(from, root)) return `cp: cannot open '${source}' for reading: Permission denied`
       const base = from.split('/').pop()
       const to = intoDir ? `${targetPath === '/' ? '' : targetPath}/${base}` : targetPath
       if (to === from) return `${name}: '${source}' and '${target}' are the same file`
@@ -269,6 +249,7 @@ function nano({ machine, term, root, tty }, args) {
   const path = machine.resolvePath(term, file)
   const entry = machine.entry(path)
   if (entry?.type === 'dir') return fail(`nano: "${file}" is a directory`)
+  if (entry && !machine.canRead(path, root)) return fail(`nano: ${file}: Permission denied`)
   return {
     code: 0,
     foreground: { type: 'editor', path, name: file, content: entry?.content ?? '', root },
@@ -465,27 +446,26 @@ function which(_, args) {
   }
 }
 
-function man(_, args) {
-  const hint = { nmap: 'nmap -h', nc: 'nc -h' }
-  return fail(`man: no manual pages here. Try: ${Object.hasOwn(hint, args[0]) ? hint[args[0]] : 'help'}`)
-}
-
 const noInternet = (name) => () =>
   fail(`${name}: this practice machine has no internet access. Nmap and netcat are already installed.`)
 
 const HELP = `Commands on this practice machine:
-  Network   nmap  nc  ip  ss  ping
-  Files     ls  cd  pwd  cat  less  nano  grep  head  tail  wc  tee
-            mkdir  touch  cp  mv  rm
-  Other     sudo  echo  history  whoami  id  hostname  uname  date  which
-            clear  exit  help
+  Files         ls  cd  pwd  cat  less  nano  head  tail  tree  find  file  stat
+                mkdir  touch  cp  mv  rm  chmod  chown
+  Text          grep  sort  uniq  cut  tr  sed  awk  wc  tee  diff  echo
+  Network       ip  ping  nmap  nc  ss  curl  wget  dig  nslookup  traceroute  arp  ufw
+  Security      sha256sum  sha1sum  md5sum  base64  strings  xxd  john
+  System        ps  top  kill  pkill  df  free  uptime  crontab  last  sudo  id
+                whoami  groups  hostname  uname  date  history  env  which  man
+                clear  exit  help
 
-Join commands with | ; && or ||, and save output with > or >>.
-Press Tab to complete a name, the up arrow for earlier commands, and Ctrl+C to
-stop a running command.
+Join commands with | ; && or ||, and save output with > or >>. Run a script with
+bash FILE. Press Tab to complete a name, the up arrow for earlier commands, and
+Ctrl+C to stop a running command. man NAME explains the most used ones.
 `
 
 export const COMMANDS = {
+  ...TOOLS,
   nmap,
   nc,
   netcat: nc,
@@ -531,7 +511,6 @@ export const COMMANDS = {
   true: () => ok(),
   false: () => ({ code: 1 }),
   sleep: () => ok(),
-  man,
   apt: noInternet('apt'),
   'apt-get': noInternet('apt-get'),
   help: () => ok(HELP),

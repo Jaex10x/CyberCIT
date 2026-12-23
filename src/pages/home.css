@@ -1,0 +1,151 @@
+.hero {
+  background: var(--steel);
+  overflow: hidden;
+}
+.hero-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27.5rem;
+  align-items: end;
+  gap: 24px 60px;
+  padding-top: 16px;
+}
+.hero h1 {
+  font-size: clamp(40px, 4.75vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.hero-text p {
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.hero-text .buttons {
+  margin-top: 18px;
+  font-size: 16px;
+  color: var(--navy);
+}
+
+.home-bench {
+  padding-block: 104px 112px;
+}
+.home-bench h2,
+.home-machine h2 {
+  font-size: clamp(34px, 4.2vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.home-bench-surface {
+  margin-top: 28px;
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--steel);
+}
+.home-bench-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 20px 16px 24px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--navy);
+  color: var(--white);
+}
+.home-bench-bar p {
+  flex: 1 1 300px;
+  font-size: 18px;
+}
+.home-bench-bar .button {
+  background: var(--white);
+  color: var(--navy);
+}
+.home-bench-bar .button:hover {
+  background: var(--yellow);
+}
+.home-bench-bar .button:focus-visible {
+  outline-color: var(--yellow);
+}
+.home-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px 60px;
+  margin-top: 36px;
+}
+.home-more > p {
+  max-width: 26rem;
+}
+.home-more .link-list {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px 32px;
+}
+
+/* The picture runs off the left edge of the page. */
+.home-machine {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px clamp(32px, 5vw, 84px);
+  padding: 72px max(24px, 50% - var(--container) / 2) 72px 0;
+  background: var(--navy);
+  color: #cdd4d6;
+  font-size: 18px;
+}
+.home-machine-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+.home-machine h2 {
+  font-size: clamp(32px, 3.4vw, 50px);
+  color: var(--white);
+}
+.home-machine p {
+  margin-top: 18px;
+}
+.home-machine ul {
+  margin: 26px 0 30px;
+}
+.home-machine li a {
+  display: block;
+  padding: 11px 0;
+  border-bottom: 1px solid #3b4346;
+  font-weight: 600;
+  color: var(--white);
+}
+.home-machine li a:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.home-machine .button {
+  background: var(--white);
+  color: var(--navy);
+}
+.home-machine .button:hover {
+  background: var(--yellow);
+}
+.home-machine :focus-visible {
+  outline-color: var(--yellow);
+}
+
+@media (max-width: 1080px) {
+  .hero-text,
+  .home-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-machine {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 24px 64px;
+  }
+  .home-machine-picture {
+    margin-inline: -24px;
+  }
+  .home-machine-picture img {
+    border-radius: 0;
+  }
+}
+@media (max-width: 720px) {
+  .home-bench {
+    padding-block: 64px 72px;
+  }
+}

@@ -1,6 +1,7 @@
 import { COMMANDS } from './commands.js'
 import { createFiles } from './files.js'
-import { expandWord, isLoop, isLoopOpen, loopBody, parseLine } from './shell.js'
+import { expandWord, forLoop, isLoop, isLoopOpen, loopBody, parseLine } from './shell.js'
+import { DNS, FILES, FOLDERS, PROCESSES, SITES } from './world.js'
 
 // A small simulated Linux machine: files, terminals, and a made-up network.
 // Everything runs in the browser and nothing touches the real network.
@@ -8,6 +9,7 @@ import { expandWord, isLoop, isLoopOpen, loopBody, parseLine } from './shell.js'
 
 const MAX_LINES = 1000
 const MAX_TERMINALS = 4
+const MAX_SCRIPT_DEPTH = 5
 
 const USER = 'student'
 const HOSTNAME = 'cybercit'
@@ -36,6 +38,7 @@ const HOSTS = {
 }
 
 const SEED_FILES = {
+  ...FILES,
   '/etc/hostname': `${HOSTNAME}\n`,
   '/etc/hosts': [
     '127.0.0.1 localhost',
@@ -43,7 +46,6 @@ const SEED_FILES = {
     ...Object.entries(HOSTS).map(([address, h]) => `${address} ${h.name}`),
     '',
   ].join('\n'),
-  '/etc/os-release': 'PRETTY_NAME="Ubuntu 22.04 LTS (CyberCIT practice machine)"\nID=ubuntu\n',
 }
 
 const isLocal = (ip) => ip.startsWith('127.') || ip === NETWORK.address
@@ -65,7 +67,9 @@ function resolve(name) {
 }
 
 export function createMachine({ now = Date.now } = {}) {
-  const files = createFiles({ now, home: HOME, seed: SEED_FILES })
+  const files = createFiles({ now, home: HOME, seed: SEED_FILES, folders: FOLDERS })
+  const processes = PROCESSES.map((p) => ({ ...p }))
+  const firewall = { enabled: false, incoming: 'deny', rules: [] }
   const terminals = []
   const scans = []
   const ran = []
@@ -93,11 +97,16 @@ export function createMachine({ now = Date.now } = {}) {
   // The line the user typed, after its prompt.
   const echo = (term, text) => addLine(term, { kind: 'cmd', prompt: promptOf(term), text })
 
+  // The folder a terminal is in, with the home folder written as ~.
+  function folderOf({ cwd }) {
+    const inHome = cwd === HOME || cwd.startsWith(`${HOME}/`)
+    return inHome ? `~${cwd.slice(HOME.length)}` : cwd
+  }
+
   function promptOf(term) {
     if (term.foreground) return ''
     if (term.pending !== null) return '> '
-    const inHome = term.cwd === HOME || term.cwd.startsWith(`${HOME}/`)
-    return `${USER}@${HOSTNAME}:${inHome ? `~${term.cwd.slice(HOME.length)}` : term.cwd}$ `
+    return `${USER}@${HOSTNAME}:${folderOf(term)}$ `
   }
 
   function commit() {
@@ -106,6 +115,7 @@ export function createMachine({ now = Date.now } = {}) {
       terminals: terminals.map((t) => ({
         id: t.id,
         name: `Terminal ${t.id}`,
+        title: `${USER}@${HOSTNAME}: ${folderOf(t)}`,
         lines: [...t.lines],
         history: [...t.history],
         foreground: t.foreground,
@@ -127,6 +137,8 @@ export function createMachine({ now = Date.now } = {}) {
       foreground: null,
       pending: null, // a loop typed over several lines, until its "done"
       status: 0,
+      vars: {},
+      depth: 0, // scripts running inside scripts
     })
     commit()
     return id
@@ -177,6 +189,7 @@ export function createMachine({ now = Date.now } = {}) {
   function runPipeline(term, pipeline, loop) {
     const env = {
       vars: {
+        ...term.vars,
         HOME,
         USER,
         PWD: term.cwd,
@@ -227,6 +240,11 @@ export function createMachine({ now = Date.now } = {}) {
         outFile = errFile = null
         mergeErr = false
         result = { err: failed, code: 1 }
+      } else if (command.words.length > 0 && /^[A-Za-z_]\w*=/.test(name ?? '') && args.length === 0) {
+        const cut = name.indexOf('=')
+        term.vars[name.slice(0, cut)] = name.slice(cut + 1)
+      } else if (name?.includes('/')) {
+        result = runFile(term, name)
       } else if (name !== undefined) {
         ran.push([name, ...args])
         const tty = pipeline.length === 1 && outFile === null
@@ -258,7 +276,42 @@ export function createMachine({ now = Date.now } = {}) {
     return status
   }
 
+  // "./check.sh": a script needs its execute bit to run by name.
+  function runFile(term, name) {
+    const path = resolvePath(term, name)
+    const file = files.entry(path)
+    if (!file) return { err: `bash: ${name}: No such file or directory\n`, code: 127 }
+    if (file.type === 'dir') return { err: `bash: ${name}: Is a directory\n`, code: 126 }
+    if (!(file.mode & (file.owner === USER ? 0o100 : 0o001))) {
+      return { err: `bash: ${name}: Permission denied\n`, code: 126 }
+    }
+    if (file.content.startsWith('\u007fELF')) {
+      return { err: `bash: ${name}: this practice machine does not run unknown programs\n`, code: 126 }
+    }
+    ran.push([path])
+    return runText(term, name, file.content)
+  }
+
+  function runText(term, name, text) {
+    if (term.depth >= MAX_SCRIPT_DEPTH) return { err: `bash: ${name}: too many scripts inside scripts\n`, code: 1 }
+    term.depth++
+    runScript(term, text)
+    term.depth--
+    return { code: term.status }
+  }
+
   function runScript(term, script, loop = false) {
+    const each = forLoop(script)
+    if (each) {
+      const words = parseLine(`echo ${each.words}`).statements?.[0].pipeline[0].words.slice(1) ?? []
+      const env = { vars: term.vars, home: HOME, glob: (pattern) => files.glob(term.cwd, pattern) }
+      for (const value of words.flatMap((w) => expandWord(w, env))) {
+        term.vars[each.name] = value
+        runScript(term, each.body)
+        if (term.foreground) return
+      }
+      return
+    }
     const { statements, error } = parseLine(script)
     if (error) {
       print(term, error, 'err')
@@ -377,7 +430,9 @@ export function createMachine({ now = Date.now } = {}) {
     if (term?.foreground?.type !== 'editor') return false
     const { path, root } = term.foreground
     const text = content === '' || content.endsWith('\n') ? content : `${content}\n`
-    return files.writeFile(path, text, { root }) === ''
+    const saved = files.writeFile(path, text, { root }) === ''
+    if (saved) commit()
+    return saved
   }
 
   function closeEditor(id) {
@@ -394,6 +449,11 @@ export function createMachine({ now = Date.now } = {}) {
     home: HOME,
     network: NETWORK,
     now,
+    sites: SITES,
+    dns: DNS,
+    processes,
+    firewall,
+    runText,
     resolvePath,
     isLocal,
     isUp,
@@ -421,6 +481,10 @@ export function createMachine({ now = Date.now } = {}) {
     getSnapshot: () => snapshot,
   }
 
+  // The first terminal greets the student the way a login to Linux does.
   openTerminal()
+  print(terminals[0], 'Welcome to Ubuntu 22.04 LTS (GNU/Linux 5.15.0-91-generic x86_64)\n\n')
+  print(terminals[0], 'Your files are in ~/project and ~/labs. Type help to see the commands.\n\n', 'muted')
+  commit()
   return machine
 }

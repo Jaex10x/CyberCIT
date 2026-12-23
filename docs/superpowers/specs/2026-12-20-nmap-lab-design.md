@@ -14,7 +14,7 @@ instructions in our own words.
   session limits and abuse protection.
 
 ## What it does
-- Split page: steps on the left, terminal on the right; stacked on small screens.
+- Terminal on the left, steps (when opened) on the right; stacked on small screens.
 - Five steps: check Nmap, start a listener, scan one port and save it, detect the
   version, scan a range. Then a summary.
 - Several terminal tabs share one machine. Port 7777 is open only while a listener
@@ -23,7 +23,9 @@ instructions in our own words.
 - **Check step** looks at what the student did and says what is missing.
 - Four test cases: listener, saved scan, version scan, range scan. All four pass the lab.
 - **Reset machine** starts over. No timer.
-- Existing colors, buttons, tags and lab cards. Other labs can reuse the machine.
+- The lab fills the screen with an Ubuntu-style desktop (`data-theme="linux"`), without the
+  site header: click a preview to start it. The steps open from a desktop icon.
+  Other labs can reuse the machine.
 
 ## Not included
 - Saving progress (the site has none yet; a refresh resets it).

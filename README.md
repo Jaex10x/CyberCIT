@@ -1,108 +1,86 @@
-    # CyberCIT
+# CyberCIT
 
-    CyberCIT is a browser-based learning platform for networking and cybersecurity. Students read short lessons and practice in labs that are checked by automated test cases. Instructors get ready-made coursework that runs in any school browser, with no virtual machines or lab setup.
+CyberCIT is a free website for learning networking and cybersecurity. It has lessons, a simulated Linux machine and a bench for building networks. Everything runs in the browser, and nobody needs an account. With one, progress is saved on every device, and people can make their own network exercises.
 
-    This repository contains the web front end, built with React and Vite.
+## What is in it
 
-    ## Project status
+| Page | Address | What it does |
+| --- | --- | --- |
+| Home | `#/` | A small working network, and the 12 topics |
+| All topics | `#/topics` | Every lesson and lab, with a search |
+| Topic | `#/topic/linux` | The lessons and labs of one topic |
+| Lesson | `#/lesson/linux-1` | Notes, diagrams and quiz questions |
+| Linux machine | `#/machine`, `#/machine/linux-files` | A desktop with a terminal, a file manager and labs that check your work |
+| Network bench | `#/bench`, `#/bench/two-computers` | Connect devices with cables, set IP addresses, and ping |
+| Subnet drill | `#/subnet` | Endless subnetting exercises |
+| Sign up, log in, new password | `#/signup`, `#/login`, `#/forgot`, `#/reset/…` | An optional account with an email and a password |
+| Account | `#/account` | Progress in every topic, and the exercises someone made |
+| Exercise maker | `#/make`, `#/make/12`, `#/mine/12` | Make, edit and solve your own network exercises |
 
-    CyberCIT is in early development. The following pages are built:
+The Linux machine and the network bench are simulations written in JavaScript. No command reaches a real system or network.
 
-    | Page | Path | Notes |
-    | --- | --- | --- |
-    | Landing page | `/` | Overview, curriculum, how it works, student and instructor sections |
-    | Log in | `/login` | Email and password form with validation. Sign-in is simulated. |
-    | Sign up | `/signup` | Account form with validation. Account creation is simulated. |
+Without an account, progress is saved only in the visitor's browser (`localStorage`). Logging in or signing up adds that progress to the account. Logging out removes it from the browser, so that people who share a computer do not mix.
 
-    There is no backend yet. The log in and sign up forms check input in the browser and show a success screen, but no account is created or checked and no data is sent. Sign-in with Google is shown but not connected.
+## Run it
 
-    The student workspace, the labs and the quiz builder are planned and not yet built. Links to them currently point to sections of the landing page.
+You need Node.js 20.19+ or 22.12+.
 
-    ## Curriculum
+```bash
+npm install
+npm run dev
+```
 
-    The course is organized into six units. Unit 1 has 15 lessons and the other units have two each. Every unit has two auto-graded labs.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the site into `dist/` |
+| `npm run preview` | Serve the build locally |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the tests |
 
-    | Unit | Topic |
-    | --- | --- |
-    | 1 | Networking Foundations and Subnetting |
-    | 2 | Information Security and Applied Cryptography |
-    | 3 | Governance, Risk and Compliance |
-    | 4 | SOC Operations and Log Triage |
-    | 5 | Ethical Hacking and Application Security |
-    | 6 | Cloud Security and Zero Trust |
+## Accounts
 
-    The full unit content, including lessons, labs and point values, is defined in `src/data/curriculum.js`. The Unit 1 lessons and the topics under them are in `src/data/networkingLessons.js`.
+Accounts need the Django server from the `backend` branch. Start it on port 8000 next to `npm run dev`, which passes requests to `/api/` on to it. When no server answers at `/api/me/`, the site hides everything about accounts and works as before.
 
-    ## Tech stack
+## Deploy it
 
-    - [React 19](https://react.dev)
-    - [Vite 8](https://vite.dev)
-    - Plain CSS, with design tokens defined in `src/index.css`
-    - ESLint
+Without accounts, upload `dist/` to any static host. Pages live behind the `#` in the address, so the host needs no redirect rules. If the site is not at the root of its domain, set the path when you build:
 
-    ## Getting started
+```bash
+BASE_PATH=/cybercit/ npm run build
+```
 
-    ### Requirements
+With accounts, Django and the site must share one address. Build with `BASE_PATH=/static/` and let Django serve `dist/` (its `FRONTEND_DIST` setting), or send `/api/` to Django from the web server that serves the site.
 
-    - Node.js 20.19+ or 22.12+
-    - npm
+## Where things are
 
-    ### Installation
+```
+src/
+├── Site.jsx              Header, footer, and which page to show
+├── routes.js             The addresses of the pages
+├── index.css, site.css   Colors, type, and the styles of the reading pages
+├── pages/                One file for each page
+├── components/           Bench drawing, terminal, desktop, file manager, icons
+├── data/
+│   ├── tracks.js         The topics and their lessons
+│   ├── notes/            The text of the lessons
+│   ├── labs.js           The Linux labs and their checks
+│   └── benchTasks.js     The network bench tasks and their goals
+└── lib/
+    ├── vm/               The simulated Linux machine
+    ├── net/sim.js        The network simulator
+    ├── net/exercise.js   Goals and checks of the exercises that people make
+    ├── progress.js       Finished items, and what still has to be sent to the account
+    ├── account.js        Who is logged in
+    └── exercises.js      The exercises of an account
+```
 
-    ```bash
-    git clone https://github.com/Jaex10x/CyberCIT.git
-    cd CyberCIT
-    npm install
-    ```
+### Add a lesson
 
-    ### Running locally
+1. Add its title, summary and search words to the topic in `src/data/tracks.js`.
+2. Add its sections to the topic's file in `src/data/notes/`. The helpers in `blocks.js` cover paragraphs, lists, tables, code and quizzes.
 
-    ```bash
-    npm run dev
-    ```
+### Add a lab
 
-    The development server prints the local address, usually `http://localhost:5173`.
-
-    ### Scripts
-
-    | Command | Description |
-    | --- | --- |
-    | `npm run dev` | Start the development server with hot reload |
-    | `npm run build` | Build for production into `dist/` |
-    | `npm run preview` | Serve the production build locally |
-    | `npm run lint` | Run ESLint on the project |
-    | `npm test` | Run the tests for the lab machine and lab checks |
-
-    ## Project structure
-
-    ```
-    src/
-    ├── main.jsx             Entry point; chooses the page from the URL path
-    ├── App.jsx              Landing page layout
-    ├── App.css              Landing page and shared component styles
-    ├── index.css            Design tokens (colors, spacing, shadows) and base styles
-    ├── components/          Landing page sections and shared UI
-    │   ├── Navbar.jsx
-    │   ├── Hero.jsx
-    │   ├── SubnetLab.jsx    Static preview of a lab run, shown in the hero
-    │   ├── Stats.jsx
-    │   ├── HowItWorks.jsx
-    │   ├── Curriculum.jsx
-    │   ├── Audience.jsx
-    │   ├── Footer.jsx
-    │   ├── AuthParts.jsx    Pieces shared by the log in and sign up pages
-    │   ├── Icon.jsx
-    │   └── Logo.jsx
-    ├── loginPage/           Log in page and the shared form styles
-    ├── signupPage/          Sign up page
-    ├── data/
-    │   ├── site.jsx         Navigation links, routes and landing page copy
-    │   └── curriculum.js    Six-unit course content
-    ├── lib/
-    │   └── subnet.js        IPv4 subnet calculations and grading messages
-    └── assets/              Images
-    ```
-
-    ### Routing
-
-    The app does not use a router yet. `src/main.jsx` reads `window.location.pathname` and renders the landing page, the log in page or the sign up page. The Vite development server returns `index.html` for unknown paths, so `/login` and `/signup` work locally. When deploying, configure the host to serve `index.html` for these paths.
+- **Linux:** add an entry to `LAB_GUIDES` in `src/data/labs.js`, and its id to `labs` of the topic in `tracks.js`. The tests run the commands that the lab shows and expect every check to pass.
+- **Network bench:** add a task to `src/data/benchTasks.js`, and its solution to `tests/bench.test.js`.

@@ -1,0 +1,270 @@
+import { useEffect, useRef, useState } from 'react'
+import { KINDS, cableAt, connect, deviceOf, isLinkUp, updateDevice } from '../lib/net/sim.js'
+import './bench.css'
+
+// The drawing of the network bench: devices to move and ports to join with cables.
+// Drag from port to port, or choose one port and then another (mouse or keyboard).
+
+const SNAP = 42 // how close to a port a cable end has to be dropped
+const CABLE_MS = 380
+
+function portPoint(device, port) {
+  const i = KINDS[device.kind].ports.indexOf(port)
+  if (device.kind === 'switch') return { x: device.x - 98 + i * 28, y: device.y + 22 }
+  if (device.kind === 'router') return { x: device.x + (i - 1) * 50, y: device.y + 22 }
+  return { x: device.x, y: device.y + (device.kind === 'pc' ? 48 : 54) }
+}
+
+const HALF_WIDTH = { pc: 58, server: 46, router: 93, switch: 125 }
+
+// Cables leave a port downward and hang a little. A cable that comes from far above
+// goes around the lower device, given as `aDevice` or `bDevice`, not behind it.
+function cablePath(a, b, aDevice, bDevice) {
+  const lower = a.y > b.y ? aDevice : bDevice
+  if (lower && Math.abs(a.y - b.y) > 90) {
+    const [high, low] = a.y > b.y ? [b, a] : [a, b]
+    const lean = low.x - lower.x || high.x - lower.x // the side the port is on
+    const side = lower.x + (lean >= 0 ? 1 : -1) * (HALF_WIDTH[lower.kind] + 16)
+    const points = [
+      [high.x, high.y + 6], [high.x, high.y + 70], [side, low.y - 140], [side, low.y - 40],
+      [side, low.y + 34], [low.x, low.y + 46], [low.x, low.y + 6],
+    ]
+    if (low === a) points.reverse()
+    const [start, ...rest] = points.map((p) => p.join(' '))
+    return `M${start} C${rest.join(' ')}`
+  }
+  const sag = 44 + Math.min(110, Math.hypot(a.x - b.x, a.y - b.y) * 0.16)
+  return `M${a.x} ${a.y + 6} C${a.x} ${a.y + sag} ${b.x} ${b.y + sag} ${b.x} ${b.y + 6}`
+}
+
+export default function BenchCanvas({
+  net, onChange, width, height, cableKind = 'straight', selected, onSelect, onProblem, packet, movable = true, label,
+}) {
+  const svg = useRef(null)
+  const moving = useRef(null) // { id, dx, dy }
+  const [loose, setLoose] = useState(null) // a cable with one end plugged in: { from, x, y, startX, startY, held }
+
+  const pointOf = (e) => {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current.getScreenCTM().inverse())
+    return { x: p.x, y: p.y }
+  }
+
+  const plug = (to) => {
+    const { net: next, error } = connect(net, loose.from, to, cableKind)
+    setLoose(null)
+    if (error) onProblem?.(error)
+    else onChange(next)
+  }
+
+  // A port was pressed, or chosen with the keyboard.
+  const choosePort = (device, port, point) => {
+    const cable = cableAt(net, device.id, port)
+    if (loose && (loose.from.device !== device.id || loose.from.port !== port)) return plug({ device: device.id, port })
+    if (loose) return setLoose(null)
+    if (cable) return onSelect?.({ type: 'cable', id: cable.id })
+    const at = portPoint(device, port)
+    setLoose({ from: { device: device.id, port }, x: at.x + 14, y: at.y + 40, startX: at.x, startY: at.y, held: Boolean(point) })
+  }
+
+  const onPortDown = (e, device, port) => {
+    e.stopPropagation()
+    svg.current.setPointerCapture(e.pointerId)
+    choosePort(device, port, pointOf(e))
+  }
+
+  const onDeviceDown = (e, device) => {
+    e.stopPropagation()
+    onSelect?.({ type: 'device', id: device.id })
+    if (!movable) return
+    svg.current.setPointerCapture(e.pointerId)
+    const p = pointOf(e)
+    moving.current = { id: device.id, dx: device.x - p.x, dy: device.y - p.y }
+  }
+
+  const onMove = (e) => {
+    const p = pointOf(e)
+    if (moving.current) {
+      const { id, dx, dy } = moving.current
+      const x = Math.min(width - 60, Math.max(60, p.x + dx))
+      const y = Math.min(height - 80, Math.max(56, p.y + dy))
+      onChange(updateDevice(net, id, { x, y }))
+    } else if (loose) setLoose({ ...loose, x: p.x, y: p.y })
+  }
+
+  const onUp = (e) => {
+    moving.current = null
+    if (!loose?.held) return
+    const p = pointOf(e)
+    if (Math.hypot(p.x - loose.startX, p.y - loose.startY) < 24) return setLoose({ ...loose, held: false })
+    const nearest = net.devices
+      .filter((d) => d.id !== loose.from.device)
+      .flatMap((d) => KINDS[d.kind].ports.map((port) => {
+        const at = portPoint(d, port)
+        return { device: d.id, port, far: Math.hypot(at.x - p.x, at.y + 6 - p.y), busy: Boolean(cableAt(net, d.id, port)) }
+      }))
+      .filter((c) => c.far < SNAP)
+      .sort((a, b) => a.busy - b.busy || a.far - b.far)[0]
+    if (nearest) plug({ device: nearest.device, port: nearest.port })
+    else setLoose(null)
+  }
+
+  return (
+    <svg
+      ref={svg}
+      className={`bench${loose ? ' is-plugging' : ''}`}
+      viewBox={`0 0 ${width} ${height}`}
+      role="group"
+      aria-label={label}
+      onPointerDown={() => { setLoose(null); onSelect?.(null) }}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={() => { moving.current = null; setLoose(null) }}
+      onKeyDown={(e) => e.key === 'Escape' && setLoose(null)}
+    >
+      {net.cables.map((c) => {
+        const [aDevice, bDevice] = [c.a, c.b].map((end) => deviceOf(net, end.device))
+        const path = cablePath(portPoint(aDevice, c.a.port), portPoint(bDevice, c.b.port), aDevice, bDevice)
+        const isSelected = selected?.type === 'cable' && selected.id === c.id
+        return (
+          <g
+            key={c.id}
+            className={`bench-cable is-${c.kind}${isSelected ? ' is-selected' : ''}`}
+            onPointerDown={(e) => { e.stopPropagation(); onSelect?.({ type: 'cable', id: c.id }) }}
+          >
+            <path className="bench-cable-hit" d={path} />
+            <path data-cable={c.id} className="bench-cable-line" d={path} />
+          </g>
+        )
+      })}
+
+      {net.devices.map((d) => (
+        <Device
+          key={d.id}
+          device={d}
+          net={net}
+          movable={movable}
+          from={loose?.from}
+          selected={selected?.type === 'device' && selected.id === d.id}
+          onDown={(e) => onDeviceDown(e, d)}
+          onOpen={() => onSelect?.({ type: 'device', id: d.id })}
+          onPortDown={onPortDown}
+          onPortKey={choosePort}
+        />
+      ))}
+
+      {loose && (
+        <path
+          className={`bench-loose is-${cableKind}`}
+          d={cablePath(portPoint(deviceOf(net, loose.from.device), loose.from.port), { x: loose.x, y: loose.y - 6 })}
+        />
+      )}
+      {packet && <Packet key={packet.key} svg={svg} packet={packet} />}
+    </svg>
+  )
+}
+
+function Device({ device, net, movable, from, selected, onDown, onOpen, onPortDown, onPortKey }) {
+  const { id, kind, x, y, name } = device
+  const pick = (e, run) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    run()
+  }
+  return (
+    <g className={`bench-device${selected ? ' is-selected' : ''}`}>
+      <g
+        className={`bench-body${movable ? ' is-movable' : ''}`}
+        transform={`translate(${x} ${y})`}
+        role="button"
+        tabIndex={0}
+        aria-pressed={selected}
+        aria-label={`${name}, ${KINDS[kind].label}`}
+        onPointerDown={onDown}
+        onKeyDown={(e) => pick(e, onOpen)}
+      >
+        <Shape kind={kind} />
+        <text className="bench-name" y={{ pc: -8, server: -58, switch: -36, router: -36 }[kind]}>{name}</text>
+        {device.ports.Fa0 && (
+          <text className="bench-ip" y={{ pc: 11, server: 5 }[kind]}>{device.ports.Fa0.ip || 'no address'}</text>
+        )}
+      </g>
+      {KINDS[kind].ports.map((port) => {
+        const p = portPoint(device, port)
+        const cable = cableAt(net, id, port)
+        const state = !cable ? 'empty' : isLinkUp(net, cable) ? 'connected' : 'wrong cable type'
+        const armed = from?.device === id && from.port === port
+        return (
+          <g
+            key={port}
+            className={`bench-port${armed ? ' is-armed' : ''}`}
+            transform={`translate(${p.x} ${p.y})`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${name} port ${port}, ${state}`}
+            onPointerDown={(e) => onPortDown(e, device, port)}
+            onKeyDown={(e) => pick(e, () => onPortKey(device, port))}
+          >
+            <rect className="bench-port-hit" x="-14" y="-16" width="28" height="42" />
+            <path className="bench-port-hole" d="M-9 -8h18v11h-4v4h-10v-4h-4z" />
+            {cable && <rect className={`bench-plug is-${cable.kind}`} x="-6" y="-5" width="12" height="17" rx="1.500" />}
+            <circle className={`bench-light is-${!cable ? 'off' : state === 'connected' ? 'up' : 'down'}`} cx="0" cy="-14" r="3" />
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+function Shape({ kind }) {
+  if (kind === 'pc') {
+    return (
+      <>
+        <rect className="bench-case" x="-58" y="-42" width="116" height="70" rx="4" />
+        <rect className="bench-screen" x="-52" y="-36" width="104" height="58" />
+        <path className="bench-case" d="M-30 36h60v18h-60z" />
+        <path className="bench-case" d="M-9 28h18v8h-18z" />
+      </>
+    )
+  }
+  if (kind === 'server') {
+    return (
+      <>
+        <rect className="bench-case" x="-46" y="-50" width="92" height="110" rx="4" />
+        <path className="bench-vents" d="M-34 -36h50M-34 -27h50M-34 -18h50" />
+        <rect className="bench-screen" x="-46" y="-9" width="92" height="21" />
+      </>
+    )
+  }
+  const w = kind === 'switch' ? 250 : 186
+  return (
+    <>
+      <rect className={`bench-case is-${kind}`} x={-w / 2} y="-28" width={w} height="60" rx="4" />
+      <text className="bench-kind" x={-w / 2 + 10} y="-12">{KINDS[kind].label}</text>
+    </>
+  )
+}
+
+// A packet that follows its cables. It moves the dot directly, without re-rendering.
+function Packet({ svg, packet }) {
+  const dot = useRef(null)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame
+    let start
+    const step = (now) => {
+      start ??= now
+      const at = (now - start) / CABLE_MS
+      const leg = packet.cables[Math.floor(at)]
+      const path = leg && svg.current?.querySelector(`[data-cable="${leg.id}"]`)
+      if (!path) return dot.current?.setAttribute('visibility', 'hidden')
+      const length = path.getTotalLength()
+      const p = path.getPointAtLength(length * (leg.reverse ? 1 - (at % 1) : at % 1))
+      dot.current?.setAttribute('transform', `translate(${p.x} ${p.y})`)
+      dot.current?.setAttribute('visibility', 'visible')
+      frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [packet, svg])
+  return <rect ref={dot} className="bench-packet" x="-9" y="-6" width="18" height="12" rx="1" visibility="hidden" />
+}
