@@ -1,0 +1,572 @@
+/* The site's frame and its reading pages. The home page, the machine, the bench and
+   the lesson page have their own files. */
+
+/* The color of an area: `--pair` for cables, `--pair-ink` for text. The area called
+   brown in data/tracks.js has yellow cables. */
+.is-blue { --pair: var(--blue); --pair-ink: var(--blue-ink); }
+.is-orange { --pair: var(--orange); --pair-ink: var(--orange-ink); }
+.is-green { --pair: var(--green); --pair-ink: var(--green-ink); }
+.is-brown { --pair: var(--yellow); --pair-ink: var(--yellow-ink); }
+
+.wrap {
+  width: min(var(--container), 100% - 72px);
+  margin-inline: auto;
+}
+main:focus {
+  outline: none;
+}
+.loading {
+  padding: 80px 24px;
+  text-align: center;
+}
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  top: -60px;
+  left: 12px;
+  padding: 10px 16px;
+  background: var(--navy);
+  color: var(--white);
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(38px, 4.4vw, 62px);
+  line-height: 1.02;
+  letter-spacing: -0.042em;
+}
+h2 {
+  font-size: clamp(27px, 3vw, 36px);
+}
+h3 {
+  font-size: 21px;
+}
+
+/* Buttons and links */
+.button {
+  display: inline-block;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-family: var(--font-display);
+  font-weight: 750;
+  line-height: 1.3;
+  color: var(--white);
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--blue);
+}
+.button.is-plain {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--navy);
+  color: var(--navy);
+}
+.button.is-plain:hover {
+  box-shadow: inset 0 0 0 2px var(--blue);
+  color: var(--blue-ink);
+}
+.button.is-small {
+  padding: 8px 14px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+}
+.link {
+  padding-bottom: 1px;
+  border-bottom: 2px solid;
+  font-family: var(--font-display);
+  font-weight: 750;
+}
+.link:hover {
+  color: var(--blue-ink);
+}
+.text-button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--navy);
+  cursor: pointer;
+}
+.text-button:hover {
+  color: var(--blue-ink);
+}
+.text-button.is-danger {
+  color: var(--danger);
+}
+.lead a,
+.link-list a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.link-list a:hover {
+  color: var(--blue-ink);
+  text-decoration-thickness: 2px;
+}
+.link-list {
+  display: grid;
+  gap: 10px;
+}
+
+/* A link light: grey, or green when something is finished. */
+.light::before,
+li.has-light::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--steel-dark);
+}
+.light.is-done::before,
+li.has-light.is-done::before {
+  background: var(--light);
+}
+
+/* Header */
+.header {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  background: var(--steel);
+}
+.header.is-home {
+  position: static;
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: var(--header-h);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.logo-cit {
+  color: var(--logo-red);
+}
+.nav {
+  display: flex;
+  gap: 30px;
+}
+.nav a {
+  padding: 21px 0 17px;
+  border-bottom: 5px solid transparent;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.nav a:hover {
+  border-color: var(--steel-dark);
+}
+.nav a[aria-current] {
+  border-color: var(--blue);
+}
+.nav {
+  margin-left: auto;
+}
+.header-account {
+  min-width: 3.4rem; /* the menu stays in place while we find out who is here */
+  max-width: 12rem;
+  text-align: right;
+}
+.header .link {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.header-account .link {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+.header-account .link[aria-current] {
+  border-color: var(--blue);
+}
+.header.is-auth {
+  position: relative;
+  background: none;
+}
+body:has(.header.is-auth) {
+  background: var(--steel);
+}
+@media (max-width: 760px) {
+  .header {
+    position: static;
+  }
+  .header:not(.is-auth) .header-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 16px;
+    padding-top: 14px;
+  }
+  .header-skip {
+    font-size: 15px;
+  }
+  .nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    margin-left: 0;
+    gap: 0 12px;
+  }
+  .nav a {
+    padding: 8px 0 6px;
+    border-bottom-width: 4px;
+    font-size: clamp(13px, 3.7vw, 16px);
+  }
+}
+
+.footer {
+  background: var(--steel);
+}
+.footer-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px 64px;
+  padding: 36px 0 40px;
+  font-size: 16px;
+}
+.footer p {
+  max-width: 34rem;
+}
+
+/* Reading pages */
+.page {
+  padding: 52px 0 104px;
+}
+.page .lead {
+  max-width: 42rem;
+  margin-top: 16px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+.page .lead + p,
+.page .lead + .button {
+  margin-top: 24px;
+}
+.back {
+  padding-bottom: 1px;
+  border-bottom: 3px solid var(--pair, currentColor);
+  font-weight: 600;
+}
+
+/* All topics */
+.topics-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  align-items: start;
+  gap: 24px 60px;
+}
+.search {
+  display: grid;
+  gap: 7px;
+}
+.search label {
+  font-weight: 650;
+}
+.search input,
+.field input,
+.bench-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+.search p {
+  font-size: 16px;
+  color: var(--text-muted);
+}
+.area {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 24px 48px;
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 8px solid var(--pair);
+}
+.area-name {
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  align-self: start;
+}
+.area-name p {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+.area-topics {
+  columns: 3 260px;
+  column-gap: 40px;
+}
+.area-topics > div {
+  break-inside: avoid;
+  padding-bottom: 36px;
+}
+.area-topics h3 a {
+  text-decoration: underline;
+  text-decoration-color: var(--pair);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+.area-topics ul {
+  margin-top: 13px;
+}
+.area-topics li {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  padding: 4px 0;
+  font-size: 16.5px;
+  line-height: 1.38;
+}
+.area-topics li::before {
+  transform: translateY(-2.5px);
+}
+.area-topics li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kind {
+  margin-left: 7px;
+  font-size: 15px;
+  color: var(--text-subtle);
+}
+.forget {
+  margin-top: 40px;
+}
+
+/* One topic */
+.topic-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
+  align-items: start;
+  gap: 20px 60px;
+}
+.page .topic-head .lead {
+  margin-top: 0;
+  font-size: 18.5px;
+}
+.topic-start {
+  margin-top: 20px;
+}
+.all-read {
+  font-weight: 650;
+}
+.topic-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 48px 88px;
+  margin-top: 60px;
+}
+.topic-body section + section {
+  margin-top: 48px;
+}
+.topic-body h2 {
+  margin-bottom: 20px;
+  font-size: 27px;
+}
+/* The lessons hang on the cable of their area. It is solid as far as you have read. */
+.wire {
+  counter-reset: lesson;
+}
+.wire li {
+  position: relative;
+  counter-increment: lesson;
+  padding: 0 0 26px 62px;
+}
+.wire li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 13px;
+  width: 10px;
+  background: var(--steel-dark);
+}
+.wire li:first-child::before {
+  border-radius: 5px 5px 0 0;
+}
+.wire li:last-child::before {
+  border-radius: 0 0 5px 5px;
+}
+.wire li.is-done::before {
+  background: var(--pair);
+}
+.wire li::after {
+  content: counter(lesson);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--navy);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 28px;
+  text-align: center;
+  color: var(--white);
+}
+.wire a,
+.labs a {
+  display: block;
+}
+.wire strong,
+.labs strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 20.5px;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.018em;
+}
+.wire a:hover strong,
+.labs a:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--pair);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.wire a > span,
+.labs a > span {
+  color: var(--text-muted);
+}
+.wire a > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 16.5px;
+}
+.labs li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--steel-dark);
+}
+.labs li::before {
+  margin-top: 10px;
+}
+.labs a > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.labs em {
+  display: block;
+  margin-top: 5px;
+  font-size: 15.5px;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--pair-ink);
+}
+
+/* Subnet drill, on its own page and beside the subnetting lesson */
+.drill-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 33rem);
+  align-items: start;
+  gap: 40px 80px;
+}
+.drill {
+  display: grid;
+  gap: 14px;
+  padding: 34px 36px 36px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: 0 1px 0 var(--steel-dark), 0 22px 40px -26px rgb(21 25 27 / 0.5);
+}
+.drill-problem {
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: clamp(27px, 7vw, 44px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.drill-problem b {
+  font-weight: 700;
+  color: var(--blue);
+}
+.field label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 650;
+}
+.field input {
+  font-family: var(--font-mono);
+  font-size: 19px;
+}
+.field p {
+  min-height: 1.6em;
+  margin-top: 5px;
+  font-size: 16px;
+}
+.is-right {
+  color: var(--green-ink);
+}
+.is-wrong {
+  color: var(--danger);
+}
+
+@media (max-width: 1000px) {
+  .area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area-name {
+    position: static;
+  }
+}
+@media (max-width: 860px) {
+  .topics-head,
+  .topic-head,
+  .topic-body,
+  .drill-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topic-body {
+    margin-top: 44px;
+  }
+}
+@media (max-width: 720px) {
+  .wrap {
+    width: calc(100% - 40px);
+  }
+  .page {
+    padding: 36px 0 72px;
+  }
+  .drill {
+    padding: 24px 20px 26px;
+  }
+}

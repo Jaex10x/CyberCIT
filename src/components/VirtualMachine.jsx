@@ -2,14 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import Icon from './Icon.jsx'
 import './VirtualMachine.css'
 
-// The screen of a simulated Linux machine (lib/vm/machine.js): terminal tabs, a
+// The terminal window of a simulated Linux machine (lib/vm/machine.js): tabs, a
 // command line, and the nano editor. Class names start with vm-.
 
-export default function VirtualMachine({ machine, title, actions }) {
+export default function VirtualMachine({ machine, title, actions, autoFocus = false }) {
   const { terminals, canOpenTerminal } = useSyncExternalStore(machine.subscribe, machine.getSnapshot)
   const [activeId, setActiveId] = useState(terminals[0].id)
   // Take the keyboard when the student picks a terminal, but not on page load.
-  const [used, setUsed] = useState(false)
+  const [used, setUsed] = useState(autoFocus)
   const active = terminals.find((t) => t.id === activeId) ?? terminals.at(-1)
 
   const show = (id) => {
@@ -18,17 +18,7 @@ export default function VirtualMachine({ machine, title, actions }) {
   }
 
   return (
-    <div className="lab-card vm">
-      <div className="lab-card-head vm-head">
-        <span className="window-dots" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-        <span className="lab-card-title">{title}</span>
-        {actions}
-      </div>
-
+    <div className="vm" role="group" aria-label={title}>
       <div className="vm-tabs" role="group" aria-label="Terminals">
         {terminals.map((t) => (
           <span key={t.id} className={`vm-tab${t === active ? ' is-active' : ''}`}>
@@ -55,10 +45,23 @@ export default function VirtualMachine({ machine, title, actions }) {
             New terminal
           </button>
         )}
+        {actions && <div className="vm-actions">{actions}</div>}
       </div>
 
       <Terminal key={active.id} machine={machine} terminal={active} focusOnOpen={used} />
     </div>
+  )
+}
+
+// "student@cybercit:~/project$ " in the colors of an Ubuntu terminal.
+function Prompt({ text }) {
+  const [, user, folder] = /^([^:]+):(.+)\$ $/.exec(text) ?? []
+  if (!user) return <span className="vm-prompt">{text}</span>
+  return (
+    <span className="vm-prompt">
+      <span className="vm-prompt-user">{user}</span>:<span className="vm-prompt-folder">{folder}</span>
+      {'$ '}
+    </span>
   )
 }
 
@@ -144,13 +147,13 @@ function Terminal({ machine, terminal, focusOnOpen }) {
           )}
           {lines.map((l) => (
             <p key={l.key} className={`vm-line is-${l.kind}`}>
-              {l.prompt && <span className="vm-prompt">{l.prompt}</span>}
+              {l.prompt && <Prompt text={l.prompt} />}
               {l.text}
             </p>
           ))}
         </div>
         <form className="vm-entry" onSubmit={onSubmit}>
-          <span className="vm-prompt">{prompt}</span>
+          <Prompt text={prompt} />
           <input
             ref={input}
             type="text"

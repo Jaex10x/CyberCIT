@@ -1,0 +1,62 @@
+import iac from '../../assets/networking/diagrams/iac.svg'
+import { callout, code, diagram, example, lesson, list, quiz, section, steps, table, terms } from './blocks.js'
+
+export default [
+  lesson(
+    section('Renting instead of owning',
+      terms(['IaaS', 'You rent virtual servers and networks. Example: Amazon EC2.'], ['PaaS', 'You bring your program, they run it. Example: Google App Engine.'], ['SaaS', 'You use finished software. Example: Gmail or Microsoft 365.']),
+    ),
+    section('The shared responsibility model',
+      'The provider protects the cloud itself: buildings, hardware and the base software. You protect what you put into it. Where the line runs depends on the service.',
+      table('Who takes care of it?', ['', 'IaaS', 'PaaS', 'SaaS'], ['Data and access', 'You', 'You', 'You'], ['Application', 'You', 'You', 'Provider'], ['Operating system', 'You', 'Provider', 'Provider'], ['Hardware and buildings', 'Provider', 'Provider', 'Provider']),
+      callout('Look at the first row', 'Your data and who can reach it are your job, in every model. Most cloud leaks happen there, and not at the provider.'),
+    ),
+    section('What is different from your own server room',
+      list('Everything can be changed over the internet with an account. Identity is the new wall.', 'A new server takes seconds, and so does a mistake.', 'Things are created faster than anyone can write them down.', 'A stolen key can also cost you money, when somebody mines coins on your bill.'),
+    ),
+    quiz(
+      ['You rent a virtual server. Who installs the security updates for its operating system?', ['The provider', 'You', 'Nobody'], 1, 'With IaaS, the operating system is yours.'],
+      ['Which stays your responsibility even with SaaS?', ['The power supply', 'Who has access to your data', 'The database software'], 1, 'The provider cannot know whom you wanted to share it with.'],
+    ),
+  ),
+  lesson(
+    section('Policies',
+      'Cloud permissions are written as policies: who may do what, to which resource, under which condition.',
+      code('{\n  "Effect": "Allow",\n  "Action": "s3:GetObject",\n  "Resource": "arn:aws:s3:::school-reports/*"\n}', 'May read the files in one storage bucket, and nothing else'),
+      list('Start with no rights, and add what fails.', 'Give rights to roles and groups, not to single people.', 'An explicit Deny always wins over an Allow in AWS.'),
+    ),
+    section('Keys leak',
+      'A long-lived access key in a program ends up in Git, in a log, or in a chat. Use roles with short-lived credentials instead: the server gets a fresh one by itself, and it expires within hours.',
+      steps('Protect the main (root) account with a security key, and do not use it for daily work.', 'Require a second factor for every person.', 'Replace long-lived keys with roles.', 'Remove what has not been used for 90 days.'),
+    ),
+    section('Frequent mistakes',
+      table('And how to catch them', ['Mistake', 'What helps'], ['Storage open to everyone', 'Block public access for the whole account'], ['Management ports open to 0.0.0.0/0', 'VPN or a login service in front'], ['“*” in a policy', 'Automatic checks before a change goes live'], ['No logs', 'Turn on audit logs (CloudTrail) from the first day'], ['Forgotten test systems', 'Tags with an owner and an end date']),
+      diagram(iac, 540, 166, 'Infrastructure as code: a file describes the infrastructure, and a tool builds it.'),
+      'If the infrastructure is described in files, a colleague and a scanner can check a change before it is real.',
+    ),
+    quiz(
+      ['A program only reads files from one bucket. Which right fits?', ['s3:* on *', 's3:GetObject on that bucket', 'Administrator, for safety'], 1, 'Exactly the action and exactly the resource.'],
+      ['Why are roles better than access keys in the code?', ['They are shorter', 'Their credentials expire and are never written down', 'They are free'], 1, 'There is nothing permanent to steal.'],
+    ),
+  ),
+  lesson(
+    section('Containers',
+      'A container packs a program together with everything it needs. It shares the kernel of the host, so it is lighter than a virtual machine, and also less separated.',
+      list('Start from a small, trusted image, and scan it.', 'Do not run as root inside the container.', 'Do not put passwords into the image.', 'Do not patch a running container. Build a new one, and replace the old.', 'Never mount the Docker socket into a container without a very good reason. It means control over the host.'),
+      code('FROM node:22-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci --omit=dev\nUSER node\nCMD ["node", "server.js"]', 'The line USER node gives up root rights'),
+    ),
+    section('Zero trust',
+      'The old model was a castle: hard outside, soft inside. Once in, an attacker could go everywhere. Zero trust removes the inside. Every request is checked, wherever it comes from.',
+      terms(['Verify explicitly', 'Look at the user, the device, the place and the risk, each time.'], ['Least privilege', 'Access to one application, not to the network.'], ['Assume breach', 'Build as if somebody is already in: small segments, encryption, logs.']),
+      example('A teacher opens the grade system from home. The system checks the passkey, checks that the laptop is up to date, and opens only that system. With a VPN, the laptop would have been in the whole school network.'),
+    ),
+    section('Getting there',
+      steps('Know your users, devices and data.', 'Bring in strong login for everybody.', 'Check the state of devices.', 'Protect one important application, and learn from it.', 'Divide the network into small parts, step by step.'),
+      callout('Not a product', 'Many companies sell “zero trust in a box”. It is a way of designing systems. NIST describes it in SP 800-207, which is free.'),
+    ),
+    quiz(
+      ['What does zero trust mean?', ['Trust nobody who works here', 'Check every request, also from inside', 'Use no passwords'], 1, 'The place in the network is no longer a reason to trust something.'],
+      ['Why is a container less separated than a virtual machine?', ['It is smaller', 'It shares the kernel of the host', 'It has no firewall'], 1, 'A hole in the kernel can lead out of the container.'],
+    ),
+  ),
+]

@@ -1,0 +1,839 @@
+/* Lesson page: a table of contents, one column of text, and practice beside it. */
+.lesson {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 43rem) minmax(0, 300px);
+  justify-content: space-between;
+  column-gap: 52px;
+}
+.ls-head {
+  grid-column: 2 / -1;
+  max-width: 50rem;
+}
+.ls-head h1 {
+  margin-top: 16px;
+}
+.ls-side {
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: calc(var(--header-h) + 28px);
+  align-self: start;
+  max-height: calc(100svh - var(--header-h) - 48px);
+  overflow-y: auto;
+}
+.ls-article {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+}
+.ls-practice-side {
+  grid-column: 3;
+  grid-row: 2;
+  position: sticky;
+  top: calc(var(--header-h) + 28px);
+  align-self: start;
+  margin-top: 38px;
+}
+.ls-side h2,
+.ls-try h2 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+/* The contents run along the cable of the area, which fills up as you read. */
+.ls-toc li {
+  position: relative;
+  padding-left: 25px;
+}
+.ls-toc li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 7px;
+  background: var(--steel-dark);
+}
+.ls-toc li:first-child::before {
+  border-radius: 4px 4px 0 0;
+}
+.ls-toc li:last-child::before {
+  border-radius: 0 0 4px 4px;
+}
+.ls-toc li.is-passed::before {
+  background: var(--pair);
+}
+.ls-toc a {
+  display: block;
+  padding: 5px 0;
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+.ls-toc a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--navy);
+}
+.ls-toc a[aria-current] {
+  font-weight: 700;
+  color: var(--navy);
+}
+.ls-toc-part {
+  display: block;
+  padding: 14px 0 3px;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.ls-try li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--steel-dark);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.ls-try li::before {
+  margin-top: 7px;
+}
+.ls-try a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ls-practice-side .drill {
+  gap: 8px;
+  padding: 22px;
+}
+.ls-practice-side .drill-problem {
+  font-size: 25px;
+}
+.ls-practice-side .field input {
+  padding: 9px 12px;
+  font-size: 16px;
+}
+@media (max-width: 1240px) {
+  .lesson {
+    grid-template-columns: 220px minmax(0, 43rem);
+    justify-content: start;
+  }
+  .ls-practice-side {
+    grid-column: 2;
+    grid-row: 3;
+    position: static;
+  }
+}
+@media (max-width: 860px) {
+  .lesson {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .ls-side {
+    position: static;
+    max-height: 250px;
+    margin-top: 26px;
+  }
+  .ls-practice-side {
+    order: 1;
+  }
+}
+
+.ls-code {
+  margin: 18px 0 22px;
+}
+.ls-code pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: #e9f0f6;
+}
+.ls-code figcaption {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--text-subtle);
+}
+
+.ls-quiz {
+  display: grid;
+  gap: 26px;
+}
+.ls-quiz fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ls-quiz legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.ls-quiz label {
+  background: var(--white);
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.ls-quiz label + label {
+  border-top: 0;
+}
+.ls-quiz label:hover {
+  background: var(--slate);
+}
+.ls-quiz label.is-right {
+  background: color-mix(in srgb, var(--green) 14%, var(--white));
+}
+.ls-quiz label.is-wrong {
+  background: color-mix(in srgb, var(--danger) 10%, var(--white));
+}
+.ls-quiz input {
+  accent-color: var(--navy);
+}
+.ls-quiz [role='status'] {
+  min-height: 1.6em;
+  margin-top: 8px;
+}
+
+.ls-foot {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+  margin-top: 48px;
+}
+.ls-next {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.ls-next a {
+  display: block;
+  width: fit-content;
+  color: var(--text-subtle);
+}
+.ls-next strong {
+  display: block;
+  font-size: 20px;
+  color: var(--navy);
+  text-decoration: underline;
+  text-decoration-color: var(--pair);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ls-credit {
+  font-size: 15.5px;
+}
+.ls-credit a {
+  text-decoration: underline;
+}
+
+/* ---------- Lesson reader (ls-) ---------- */
+/* One color per OSI layer, sky at the top of the stack down to deep navy.
+   Every shade keeps white text above 4.5:1. */
+.is-l7 { --c: color-mix(in oklab, var(--sky) 50%, var(--navy)); }
+.is-l6 { --c: color-mix(in oklab, var(--sky) 34%, var(--blue-deep)); }
+.is-l5 { --c: color-mix(in oklab, var(--sky) 14%, var(--blue-deep)); }
+.is-l4 { --c: var(--blue-deep); }
+.is-l3 { --c: color-mix(in oklab, var(--pair) 62%, var(--navy)); }
+.is-l2 { --c: color-mix(in oklab, var(--pair) 40%, var(--navy)); }
+.is-l1 { --c: color-mix(in oklab, var(--pair) 20%, var(--navy)); }
+
+.ls-section {
+  padding-top: 32px;
+}
+.ls-section + .ls-section {
+  margin-top: 8px;
+}
+.ls-h2 {
+  scroll-margin-top: calc(var(--header-h) + 20px);
+  margin-bottom: 14px;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+.ls-h2:focus {
+  outline: none;
+}
+.ls-p {
+  max-width: 44rem;
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+.ls-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+  list-style: disc;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+ol.ls-list {
+  padding-left: 24px;
+  list-style: decimal;
+}
+.ls-list li::marker {
+  color: var(--pair-ink);
+}
+.ls-terms {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+.ls-terms > div {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ls-terms dt {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.ls-terms dd {
+  margin: 3px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.ls-example {
+  max-width: 44rem;
+  margin-bottom: 18px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.ls-terms .ls-list {
+  gap: 4px;
+  margin: 8px 0 0;
+}
+.ls-terms .ls-example {
+  margin-top: 8px;
+}
+.ls-terms .ls-terms-image {
+  margin-top: 14px;
+}
+.ls-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 340px;
+  mix-blend-mode: multiply; /* the pictures have a white ground */
+  margin: 0 auto 24px;
+}
+.ls-image.is-diagram {
+  max-height: none;
+}
+.ls-terms .ls-image {
+  max-height: 420px;
+  margin-bottom: 0;
+}
+.ls-example strong {
+  font-weight: 600;
+  color: var(--navy);
+}
+.ls-callout {
+  margin: 18px 0;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  background: var(--steel);
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--navy);
+}
+.ls-callout-title {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+/* Layer stack */
+.ls-stack {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 22px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--navy);
+}
+.ls-stack-row {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+.ls-block {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ls-block polygon,
+.ls-block rect {
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.ls-block-front {
+  fill: var(--c);
+}
+.ls-block-top {
+  fill: color-mix(in oklab, var(--c) 68%, var(--white));
+}
+.ls-block-side {
+  fill: color-mix(in oklab, var(--c) 78%, black);
+}
+.ls-block text {
+  fill: var(--white);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+.ls-block-label {
+  font-size: 16px;
+}
+.ls-block-num {
+  font-family: var(--font-mono);
+  font-size: 24px;
+}
+.ls-stack-text {
+  position: relative;
+  padding-left: 26px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--white) 82%, var(--navy));
+}
+.ls-stack-text::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--white) 50%, var(--navy));
+}
+
+/* Encapsulation */
+.ls-encap {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 18px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--slate);
+}
+.ls-encap-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.ls-encap-layer {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.ls-encap-pdu {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.ls-encap-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ls-part {
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ls-part.is-header {
+  background: var(--c);
+  color: var(--white);
+}
+.ls-part.is-data {
+  flex: 1;
+  min-width: 72px;
+  border: 1px dashed var(--border-strong);
+  background: var(--white);
+  color: var(--navy);
+  text-align: center;
+}
+.ls-part.is-bits {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--navy);
+  color: var(--sky);
+  letter-spacing: 0.06em;
+}
+
+/* Layer cards */
+.ls-cards {
+  display: grid;
+  gap: 14px;
+}
+.ls-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--white);
+}
+.ls-card-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.ls-card-does {
+  font-size: 16px;
+}
+.ls-card-facts {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  color: var(--text-muted);
+}
+.ls-card-facts div + div {
+  margin-top: 4px;
+}
+.ls-card-facts dt,
+.ls-card-facts dd {
+  display: inline;
+  margin: 0;
+}
+.ls-card-facts dt {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* Table */
+.ls-table-wrap {
+  overflow-x: auto;
+  border-top: 2px solid var(--navy);
+}
+.ls-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.ls-table caption {
+  padding: 8px 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+}
+.ls-table th,
+.ls-table td {
+  padding: 10px 16px 10px 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  color: var(--navy);
+}
+.ls-table thead th {
+  font-size: 15px;
+  color: var(--text-subtle);
+}
+.ls-table tbody th {
+  font-weight: 700;
+}
+.ls-table td {
+  color: var(--text-muted);
+}
+.ls-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .ls-stack {
+    padding: 16px;
+  }
+  .ls-stack-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .ls-block {
+    max-width: 280px;
+  }
+  .ls-stack-text {
+    padding-left: 0;
+  }
+  .ls-stack-text::before {
+    display: none;
+  }
+  .ls-encap-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .ls-encap-layer {
+    flex-direction: row;
+    gap: 8px;
+  }
+}
+
+/* Lesson parts */
+.ls-section + .ls-section.has-part {
+  margin-top: 56px;
+  border-top: 3px solid var(--pair);
+}
+.ls-part-label {
+  margin-bottom: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--pair-ink);
+}
+/* Monospace tables, e.g. addresses and ports */
+.ls-table .is-mono {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ls-table-wrap + .ls-p,
+.ls-table-wrap + .ls-example,
+.ls-table-wrap + .ls-terms,
+.ls-table-wrap + .ls-image,
+.ls-table-wrap + .ls-table-wrap,
+.ls-table-wrap + .ls-callout {
+  margin-top: 18px;
+}
+.ls-p + .ls-table-wrap,
+.ls-list + .ls-table-wrap {
+  margin-top: 4px;
+}
+.ls-list + .ls-table-wrap,
+.ls-list + .ls-worked {
+  margin-top: 18px;
+}
+.ls-list {
+  margin-bottom: 14px;
+}
+
+/* IPv4 bits */
+.ls-ipbits {
+  margin: 8px 0 22px;
+  padding: 22px 24px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--navy);
+  color: var(--white);
+}
+.ls-ipbits-octets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.ls-octet {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.ls-octet-dec {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+}
+.ls-octet-bits {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+}
+.ls-octet-bits > span {
+  padding: 6px 0;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.ls-ipbits .is-net {
+  background: var(--blue);
+  color: var(--white);
+}
+.ls-ipbits .is-host {
+  background: color-mix(in srgb, var(--sky) 22%, var(--navy));
+  color: var(--sky);
+}
+.ls-ipbits-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 16px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ls-ipbits-legend > span {
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+.ls-ipbits-caption {
+  margin-top: 10px;
+  font-size: 14.5px;
+  color: color-mix(in srgb, var(--white) 80%, var(--navy));
+}
+
+/* Worked example */
+.ls-worked {
+  margin: 18px 0;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.ls-worked-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--slate);
+}
+.ls-worked-title {
+  font-weight: 700;
+  color: var(--navy);
+}
+.ls-worked-given {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--sky);
+}
+.ls-worked-steps {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px 18px 42px;
+  list-style: decimal;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.ls-worked-steps li::marker {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--pair-ink);
+}
+.ls-worked-answer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(50% - 1px, 175px), 1fr));
+  gap: 1px;
+  margin: 0;
+  border-top: 1px solid var(--green-line);
+  background: var(--green-tint);
+}
+/* The cells draw their own lines, so an unfilled last row stays light */
+.ls-worked-answer > div {
+  padding: 10px 14px;
+  box-shadow: 0 0 0 1px var(--green-line);
+}
+.ls-worked-answer dt {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green-deep);
+}
+.ls-worked-answer dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* Practice questions */
+.ls-practice {
+  display: grid;
+  gap: 10px;
+  counter-reset: q;
+}
+.ls-q {
+  position: relative;
+  min-width: 0;
+  padding: 14px 0 14px 44px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+}
+.ls-q::before {
+  counter-increment: q;
+  content: counter(q);
+  position: absolute;
+  left: 0;
+  top: 13px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--blue-tint);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pair-ink);
+}
+.ls-q-text {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--navy);
+}
+.ls-q-answer {
+  margin-top: 8px;
+}
+.ls-q-answer summary {
+  width: fit-content;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pair-ink);
+  cursor: pointer;
+}
+.ls-q-answer p {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--green-tint);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--navy);
+}
+
+@media (max-width: 720px) {
+  .ls-ipbits {
+    padding: 18px 14px 14px;
+  }
+  .ls-ipbits-octets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Long addresses in bits must not widen the page on a phone. */
+.ls-practice {
+  grid-template-columns: minmax(0, 1fr);
+}

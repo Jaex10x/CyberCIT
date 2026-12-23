@@ -1,16 +1,24 @@
-/* The simulated machine's window: terminal tabs, screen and nano editor. */
+/* The simulated machine's terminal window: tabs, screen and nano editor. Its
+   colors are those of an Ubuntu terminal. */
 
 .vm {
   display: flex;
   flex-direction: column;
-  --vm-bg: var(--navy-deep);
-  --vm-text: var(--slate);
-  --vm-muted: color-mix(in srgb, var(--slate) 68%, var(--navy));
-  --vm-line: color-mix(in srgb, var(--white) 16%, var(--navy));
+  flex: 1;
+  min-height: 0;
+  color-scheme: dark; /* dark scrollbars */
+  --vm-bg: #300a24;
+  --vm-bar: var(--lx-bar);
+  --vm-text: #f4eff2;
+  --vm-muted: #c3b3bd;
+  --vm-line: rgb(255 255 255 / 0.17);
+  --vm-accent: #f29879;
+  --vm-user: #8ae234;
+  --vm-folder: #86b3e6;
 }
-.vm-head {
-  flex-wrap: wrap;
-  row-gap: 8px;
+.vm button:focus-visible {
+  outline-color: var(--vm-accent);
+  outline-offset: -2px;
 }
 
 .vm-tabs {
@@ -18,8 +26,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 10px 14px;
-  background: var(--navy);
+  padding: 0 10px 8px;
+  background: var(--vm-bar);
 }
 .vm-tabs button {
   display: inline-flex;
@@ -44,7 +52,7 @@
   padding: 0 12px;
 }
 .vm-tab.is-active {
-  border-color: var(--sky);
+  border-color: var(--vm-accent);
   background: var(--vm-bg);
   color: var(--white);
 }
@@ -62,20 +70,29 @@
 }
 .vm-tabs .vm-new {
   padding: 0 10px;
-  color: var(--sky);
+  color: var(--vm-accent);
 }
 .vm-tabs .vm-new:hover {
   color: var(--white);
 }
 
+.vm-actions {
+  margin-left: auto;
+  color: var(--vm-muted);
+}
+.vm-actions button:focus-visible {
+  outline-width: 2px;
+  outline-offset: 3px;
+}
+/* See-through, so the wallpaper shows behind the text. */
 .vm-body {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: var(--vm-bg);
+  background: rgb(48 10 36 / 0.94);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 15px;
   font-variant-ligatures: none; /* keep -- as two dashes */
   line-height: 1.6;
   color: var(--vm-text);
@@ -99,8 +116,15 @@
   color: var(--vm-muted);
 }
 .vm-prompt {
-  color: var(--sky);
   white-space: pre;
+}
+.vm-prompt-user {
+  font-weight: 700;
+  color: var(--vm-user);
+}
+.vm-prompt-folder {
+  font-weight: 700;
+  color: var(--vm-folder);
 }
 .vm-entry {
   display: flex;
@@ -114,15 +138,11 @@
   background: none;
   font: inherit;
   color: inherit;
-  caret-color: var(--sky);
-}
-/* The command line has no border of its own, so the whole screen shows focus. */
-.vm-screen:has(input:focus-visible) {
-  box-shadow: inset 0 0 0 2px var(--sky);
+  caret-color: var(--vm-text);
 }
 .vm ::selection {
-  background: var(--sky);
-  color: var(--navy);
+  background: var(--vm-text);
+  color: var(--vm-bg);
 }
 
 .vm-busy {
@@ -132,7 +152,7 @@
   gap: 12px;
   padding: 8px 18px;
   border-top: 1px solid var(--vm-line);
-  background: var(--navy);
+  background: var(--vm-bar);
   color: var(--vm-muted);
 }
 .vm-busy button,
@@ -147,7 +167,7 @@
 }
 .vm-busy button:hover,
 .vm-nano-keys button:hover {
-  border-color: var(--sky);
+  border-color: var(--vm-accent);
 }
 
 .vm-nano-title {
@@ -155,8 +175,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 16px;
   padding: 6px 18px;
-  background: var(--slate);
-  color: var(--navy);
+  background: var(--vm-text);
+  color: var(--vm-bg);
 }
 .vm-nano-title span:nth-child(2) {
   overflow: hidden;
@@ -174,15 +194,12 @@
   background: none;
   font: inherit;
   color: inherit;
-  caret-color: var(--sky);
-}
-.vm-nano textarea:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--sky);
+  caret-color: var(--vm-text);
 }
 .vm-nano-message {
   min-height: 1.6em;
   text-align: center;
-  color: var(--sky);
+  color: var(--vm-accent);
 }
 .vm-nano-keys {
   display: flex;
@@ -190,11 +207,11 @@
   gap: 8px;
   padding: 10px 18px;
   border-top: 1px solid var(--vm-line);
-  background: var(--navy);
+  background: var(--vm-bar);
 }
 .vm-nano-keys kbd {
   font: inherit;
-  color: var(--sky);
+  color: var(--vm-accent);
 }
 
 /* Below 16px, iPhones zoom the page when a field gets focus. */

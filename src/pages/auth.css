@@ -1,0 +1,206 @@
+/* Sign up, log in and new password: a form on the wall, next to one port of the
+   switch. The picture lies behind the header. */
+.auth {
+  position: relative;
+  display: grid;
+  min-height: calc(100svh - var(--header-h));
+  overflow-x: clip;
+  background: var(--steel);
+}
+.auth-body {
+  position: relative;
+  padding: 40px 0 64px;
+}
+.auth-form {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 25.5rem);
+}
+.auth-form h1 {
+  font-size: clamp(40px, 4.4vw, 64px);
+}
+.auth-form .button {
+  width: 100%;
+  padding: 15px 24px;
+  font-size: 18px;
+  text-align: center;
+}
+.auth-form .button[aria-disabled='true'] {
+  background: var(--text-subtle);
+  cursor: progress;
+}
+.auth-say {
+  font-size: 18.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+h1 + .auth-say {
+  margin-top: 14px;
+}
+.auth-form > h1 + .auth-say {
+  margin-top: 0;
+}
+.auth-say strong {
+  overflow-wrap: anywhere;
+}
+.auth-finished,
+.auth-hint {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.auth-finished {
+  margin-top: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.auth-hint {
+  margin-top: 7px;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+.auth-fields {
+  display: grid;
+  gap: 18px;
+}
+.auth-fields label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 16.5px;
+  font-weight: 650;
+}
+.auth-input {
+  position: relative;
+}
+.auth-fields .auth-input input {
+  padding: 13px 14px;
+  border: 0;
+  box-shadow: 0 0 0 1.5px var(--border-strong);
+  font-family: var(--font-sans);
+  font-size: 18px;
+}
+.auth-fields .auth-input input:focus-visible {
+  outline-offset: 0;
+}
+.auth-fields .auth-input input[aria-invalid='true'] {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.auth-input input[name='password'] {
+  padding-right: 76px;
+}
+.auth-input input::-ms-reveal {
+  display: none; /* Edge adds its own button next to ours */
+}
+.auth-input button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  min-height: 44px;
+  padding: 6px 11px;
+  border: 0;
+  background: none;
+  font-size: 15.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.auth-input button:hover {
+  color: var(--blue-ink);
+}
+.auth-error,
+.auth-problem {
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--danger);
+}
+.auth-error {
+  margin-top: 7px;
+  font-size: 16px;
+}
+.auth-problem {
+  padding: 12px 14px;
+  background: var(--white);
+  box-shadow: inset 5px 0 0 var(--danger);
+}
+.auth-remember {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 16.5px;
+}
+.auth-remember label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.auth-remember input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: var(--navy);
+}
+.auth-remember a,
+.auth-swap a,
+.auth-problem a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-swap {
+  font-size: 16.5px;
+  color: var(--text-muted);
+}
+.auth-swap a,
+.auth-swap .text-button {
+  font-weight: 650;
+  color: var(--navy);
+}
+
+/* The picture: beside the form on a large screen, above it otherwise. */
+.auth-picture {
+  position: absolute;
+  top: calc(-1 * var(--header-h));
+  right: 0;
+  bottom: 0;
+  width: 68vw;
+}
+.auth-picture canvas,
+.auth-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.auth-picture img {
+  object-fit: cover;
+  object-position: 0 50%;
+}
+.auth-picture.has-scene img,
+.auth-picture .is-in img {
+  visibility: hidden;
+}
+.auth-picture.is-plugged:not(.has-scene) .is-in img {
+  visibility: visible;
+}
+.auth-picture.is-plugged .is-out img {
+  visibility: hidden;
+}
+@media (max-width: 1199px) {
+  .auth {
+    align-content: start;
+  }
+  .auth-picture {
+    position: relative;
+    top: 0;
+    width: auto;
+    height: clamp(170px, 26vw, 250px);
+  }
+  .auth-picture img {
+    object-position: 50% 50%;
+  }
+  .auth-body {
+    padding: 16px 0 56px;
+  }
+}

@@ -1,0 +1,628 @@
+/* The network bench: the drawing, and the page around it. */
+
+.bench {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.bench text {
+  font-family: var(--font-sans);
+  fill: var(--navy);
+}
+.bench-body {
+  cursor: pointer;
+  filter: drop-shadow(0 7px 5px rgb(21 25 27 / 0.22));
+}
+.bench-body.is-movable {
+  cursor: grab;
+  touch-action: none;
+}
+.bench-body:focus-visible,
+.bench-port:focus-visible {
+  outline: 3px solid var(--blue);
+}
+.bench-case {
+  fill: #f8f8f6;
+  stroke: #a9b2b5;
+  stroke-width: 1.5;
+}
+.bench-case.is-router {
+  fill: #c6cdcf;
+}
+.is-selected .bench-case {
+  stroke: var(--blue);
+  stroke-width: 4;
+}
+.bench-screen {
+  fill: #23292c;
+}
+.bench-vents {
+  stroke: #8b9296;
+  stroke-width: 3;
+}
+.bench-name {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 750;
+  text-anchor: middle;
+}
+.bench-ip {
+  font-size: 12.5px;
+  text-anchor: middle;
+}
+.bench .bench-ip {
+  font-family: var(--font-mono);
+  fill: #cdd4d6;
+}
+/* A PC shows its name on its screen. */
+.bench-screen ~ .bench-name {
+  fill: #fff;
+}
+.bench-vents ~ .bench-name {
+  fill: var(--navy);
+}
+.bench-kind {
+  font-size: 13px;
+}
+
+.bench-port {
+  cursor: crosshair;
+  touch-action: none;
+}
+.bench-port-hit {
+  fill: transparent;
+}
+.bench-port-hole {
+  fill: #0f1213;
+  stroke: var(--steel);
+  stroke-width: 1.5;
+}
+.bench-port:hover .bench-port-hole,
+.is-armed .bench-port-hole {
+  stroke: var(--blue);
+  stroke-width: 3;
+}
+.bench-light {
+  stroke: var(--navy);
+  stroke-width: 1;
+}
+.bench-light.is-off {
+  fill: #97a4ad;
+}
+.bench-light.is-up {
+  fill: var(--light);
+}
+.bench-light.is-down {
+  fill: #f03a2e;
+}
+
+.bench-cable {
+  cursor: pointer;
+}
+.bench-cable path,
+.bench-loose {
+  fill: none;
+  stroke-linecap: round;
+}
+.bench-cable-hit {
+  stroke: transparent;
+  stroke-width: 22;
+}
+.bench-cable-line,
+.bench-loose {
+  stroke-width: 8;
+}
+.is-straight .bench-cable-line,
+.bench-loose.is-straight {
+  stroke: var(--blue);
+}
+.is-crossover .bench-cable-line,
+.bench-loose.is-crossover {
+  stroke: var(--orange);
+}
+.bench-cable.is-selected .bench-cable-line,
+.bench-cable:hover .bench-cable-line {
+  stroke-width: 12;
+}
+.bench-loose {
+  pointer-events: none;
+}
+.bench-plug.is-straight {
+  fill: var(--blue);
+}
+.bench-plug.is-crossover {
+  fill: var(--orange);
+}
+.bench-packet {
+  fill: var(--yellow);
+  stroke: var(--navy);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+/* A small drawing of a network */
+.net-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--steel);
+}
+.net-thumb path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 11;
+}
+.net-thumb .is-crossover {
+  stroke: var(--orange);
+}
+.net-case {
+  fill: #f8f8f6;
+  stroke: #a9b2b5;
+  stroke-width: 3;
+}
+.net-dark {
+  fill: #23292c;
+}
+
+/* ---------- Page ---------- */
+.bench-page {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 310px;
+  min-height: calc(100svh - var(--header-h) - 1px);
+}
+.bench-task,
+.bench-side {
+  padding: 24px;
+  font-size: 16px;
+}
+.bench-task > * + *,
+.bench-side > * + * {
+  margin-top: 14px;
+}
+.bench-task h1 {
+  font-size: 27px;
+}
+.bench-side h2 {
+  font-size: 23px;
+}
+.bench-side h3 {
+  font-size: 18px;
+}
+.goals {
+  display: grid;
+  gap: 10px;
+}
+.goals li {
+  position: relative;
+  padding-left: 28px;
+  line-height: 1.4;
+}
+/* A link light in front of each goal. */
+.goals li::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+}
+.goals li.is-met::before {
+  border-color: var(--light);
+  background: var(--light);
+}
+.solved {
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--green) 14%, var(--white));
+}
+.solved a,
+.bench-tasks a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bench-note {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.bench-task summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.bench-task details p {
+  margin-top: 6px;
+}
+.bench-tasks {
+  display: grid;
+  gap: 10px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.bench-tasks .is-met::marker {
+  font-weight: 800;
+  color: var(--green-ink);
+}
+.bench-brief {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.bench-task h1 {
+  overflow-wrap: anywhere;
+}
+.bench-own {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.bench-own h2 {
+  font-size: 21px;
+}
+.bench-own ul {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.bench-own li a {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.bench-own li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The exercise maker: three steps in the left panel. */
+.maker {
+  counter-reset: step;
+}
+.maker > section {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.maker h2 {
+  font-size: 20px;
+}
+.maker h2::before {
+  counter-increment: step;
+  content: counter(step) '. ';
+}
+.maker label {
+  display: grid;
+  gap: 5px;
+}
+.maker input:not([type='checkbox']),
+.maker select,
+.maker textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-size: 16px;
+}
+.maker textarea {
+  min-height: 5.4em;
+  resize: vertical;
+}
+.maker .goals p {
+  font-size: 15px;
+  color: var(--danger);
+}
+.maker .goals .text-button {
+  font-size: 15px;
+}
+.maker-goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  justify-items: start;
+  gap: 10px;
+}
+.maker-goal > * {
+  width: 100%;
+}
+.maker-goal > .is-full {
+  grid-column: 1 / -1;
+}
+/* The panel is long, so the bench stays in view next to it. */
+@media (min-width: 1181px) {
+  .is-bench-first > * {
+    grid-row: 1;
+  }
+  .is-bench-first > .maker {
+    grid-column: 1;
+  }
+  .is-bench-first > .bench-side {
+    grid-column: 3;
+  }
+  .is-bench-first > .bench-main {
+    grid-column: 2;
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
+  }
+}
+.maker fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.maker legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.maker .maker-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.maker-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--navy);
+}
+.maker-check:has(:disabled) {
+  color: var(--text-subtle);
+}
+.maker .button {
+  justify-self: stretch;
+  text-align: center;
+}
+.maker-problem {
+  font-weight: 650;
+  color: var(--danger);
+}
+
+.bench-help {
+  display: grid;
+  gap: 12px;
+}
+
+.bench-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-inline: 1px solid var(--steel-dark);
+  background: var(--steel);
+}
+.bench-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--steel-dark);
+  background: var(--white);
+  font-size: 15.5px;
+}
+.bench-tools > .text-button {
+  margin-left: auto;
+}
+.bench-tools > div,
+.bench-tools fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bench-tools legend {
+  float: left;
+  padding: 0;
+}
+.bench-tools > div > span,
+.bench-tools legend {
+  font-weight: 650;
+}
+.bench-tools > div button {
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  cursor: pointer;
+}
+.bench-tools > div button:hover {
+  border-color: var(--blue);
+  color: var(--blue-ink);
+}
+.cable-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 3px;
+  cursor: pointer;
+}
+.cable-choice.is-straight input {
+  accent-color: var(--blue);
+}
+.cable-choice.is-crossover input {
+  accent-color: var(--orange);
+}
+.cable-choice::after {
+  content: '';
+  width: 22px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--blue);
+}
+.cable-choice.is-crossover::after {
+  background: var(--orange);
+}
+.bench-surface {
+  position: relative;
+  flex: 1;
+  display: grid;
+  align-items: center;
+}
+.bench-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+.bench-problem {
+  min-height: 2.8em;
+  padding: 8px 18px;
+  font-weight: 650;
+  color: var(--danger);
+}
+
+.bench-port-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bench-port-form legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+.bench-field {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.bench-field input {
+  padding: 6px 9px;
+  font-family: var(--font-mono);
+}
+.bench-warning {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--danger);
+}
+.bench-warning:empty {
+  display: none;
+}
+.bench-routes {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.bench-console label {
+  font-weight: 700;
+}
+.bench-screen-log {
+  height: 210px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  background: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #dbe5ee;
+}
+.bench-screen-log .is-cmd {
+  margin-top: 6px;
+  font-weight: 700;
+  color: #fff;
+}
+.bench-screen-log .is-why {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: #ffd05a;
+}
+.bench-console form {
+  display: flex;
+}
+.bench-console input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+.bench-console button {
+  padding: 0 14px;
+  border: 0;
+  background: var(--navy);
+  color: var(--white);
+  cursor: pointer;
+}
+
+@media (max-width: 1180px) {
+  .is-bench-first .bench-task {
+    border-top: 1px solid var(--steel-dark);
+  }
+  .bench-page {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .bench-task {
+    grid-column: 1 / -1;
+    max-width: 48rem;
+  }
+  .bench-main {
+    border-top: 1px solid var(--steel-dark);
+    border-left: 0;
+  }
+  .bench-side {
+    border-top: 1px solid var(--steel-dark);
+  }
+}
+@media (max-width: 800px) {
+  .bench-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bench-task,
+  .bench-side {
+    padding: 20px;
+  }
+  .bench-main {
+    border-right: 0;
+  }
+  /* Keep ports big enough to touch: the bench scrolls sideways. */
+  .bench-surface {
+    overflow-x: auto;
+  }
+  .bench-surface .bench {
+    width: 760px;
+    touch-action: pan-x pan-y;
+  }
+  .bench-empty {
+    position: sticky;
+    left: 0;
+    width: 100vw;
+    grid-area: 1 / 1;
+  }
+  .bench-surface .bench {
+    grid-area: 1 / 1;
+  }
+}
+@media (pointer: coarse) {
+  .bench-field input,
+  .bench-console input {
+    font-size: 16px;
+  }
+}

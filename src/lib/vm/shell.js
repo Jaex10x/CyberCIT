@@ -139,3 +139,10 @@ export const isLoop = (line) => /^\s*while\b/.test(line)
 export const isLoopOpen = (line) => isLoop(line) && !/(^|[;\s])done\s*;?\s*$/.test(line)
 // The commands inside "while true; do …; done", or null if the loop is malformed.
 export const loopBody = (line) => LOOP_RE.exec(line)?.[1] ?? null
+
+// "for f in *.txt; do …; done" on one line → { name, words, body }, or null.
+const FOR_RE = /^\s*for\s+(\w+)\s+in\s+([^;\n]*?)\s*[;\n]\s*do\s+([\s\S]*?)[;\s]*\bdone\s*;?\s*$/
+export function forLoop(line) {
+  const m = FOR_RE.exec(line)
+  return m && { name: m[1], words: m[2], body: m[3] }
+}
