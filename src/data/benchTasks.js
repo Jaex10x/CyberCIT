@@ -38,7 +38,7 @@ export const BENCH_TASKS = [
       'Two devices of the same type need a crossover cable, where the sending wires of one end meet the receiving wires of the other. Current network cards sort this out by themselves; the ports on this bench are older.',
       'Click a PC to open its settings.',
     ],
-    hint: 'Choose Crossover, then drag from the port under PC1 to the port under PC2. Both addresses must start with 192.168.1 and end differently.',
+    hint: 'Choose Crossover, then drag from the port of PC1 to the port of PC2. Both addresses must start with 192.168.1 and end differently.',
     start: () => ({ devices: [pc('PC1', 260, 190), pc('PC2', 700, 190)], cables: [] }),
     goals: [
       { text: 'PC1 and PC2 are connected and the link lights are green', check: (net) => cabled(net, 'PC1', 'PC2') },

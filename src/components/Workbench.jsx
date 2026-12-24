@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import BenchCanvas from './BenchCanvas.jsx'
+import { freeSpot } from './benchSpace.js'
 import { packetOf } from './packet.js'
 import {
   KINDS, addDevice, addressProblem, deviceOf, isLinkUp, neededCable, removeDevice, runCommand, unplug, updateDevice, updatePort,
@@ -28,8 +29,8 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
   }
 
   const add = (kind) => {
-    const n = net.devices.length
-    const { net: next, id: added } = addDevice(net, kind, 160 + ((n * 170) % 680), 110 + (Math.floor(n / 4) % 3) * 160)
+    const { x, y } = freeSpot(net, kind, WIDTH, HEIGHT)
+    const { net: next, id: added } = addDevice(net, kind, x, y)
     change(next)
     setSelected({ type: 'device', id: added })
   }

@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { KINDS, cableAt, connect, deviceOf, isLinkUp, updateDevice } from '../lib/net/sim.js'
+import { cableEnd, cablePoints, outlineOf, pathOf, project } from './benchSpace.js'
 import './bench.css'
 
 // The drawing of the network bench: devices to move and ports to join with cables.
 // Drag from port to port, or choose one port and then another (mouse or keyboard).
+//
+// The devices and cables are 3D (benchScene.js). The SVG on top of them is transparent
+// and takes the clicks and the keyboard. Without WebGL the SVG draws everything, flat.
 
 const SNAP = 42 // how close to a port a cable end has to be dropped
 const CABLE_MS = 380
 
-function portPoint(device, port) {
+function flatPort(device, port) {
   const i = KINDS[device.kind].ports.indexOf(port)
   if (device.kind === 'switch') return { x: device.x - 98 + i * 28, y: device.y + 22 }
   if (device.kind === 'router') return { x: device.x + (i - 1) * 50, y: device.y + 22 }
@@ -19,7 +23,7 @@ const HALF_WIDTH = { pc: 58, server: 46, router: 93, switch: 125 }
 
 // Cables leave a port downward and hang a little. A cable that comes from far above
 // goes around the lower device, given as `aDevice` or `bDevice`, not behind it.
-function cablePath(a, b, aDevice, bDevice) {
+function flatCable(a, b, aDevice, bDevice) {
   const lower = a.y > b.y ? aDevice : bDevice
   if (lower && Math.abs(a.y - b.y) > 90) {
     const [high, low] = a.y > b.y ? [b, a] : [a, b]
@@ -37,12 +41,86 @@ function cablePath(a, b, aDevice, bDevice) {
   return `M${a.x} ${a.y + 6} C${a.x} ${a.y + sag} ${b.x} ${b.y + sag} ${b.x} ${b.y + 6}`
 }
 
+// Where the ports are and how the cables run, for both ways of drawing.
+const FLAT = {
+  port: flatPort,
+  cable: (net, { a, b }) => {
+    const [aDevice, bDevice] = [a, b].map((end) => deviceOf(net, end.device))
+    return flatCable(flatPort(aDevice, a.port), flatPort(bDevice, b.port), aDevice, bDevice)
+  },
+}
+const SOLID = {
+  port: (device, port) => project(cableEnd(device, port)),
+  cable: (net, { a, b }) => {
+    const [aDevice, bDevice] = [a, b].map((end) => deviceOf(net, end.device))
+    return pathOf(cablePoints(cableEnd(aDevice, a.port), cableEnd(bDevice, b.port), aDevice, bDevice))
+  },
+}
+
+const maySolid = () =>
+  'WebGL2RenderingContext' in window &&
+  !navigator.connection?.saveData &&
+  !/2g|3g/.test(navigator.connection?.effectiveType ?? '')
+
+async function loadScene() {
+  const [font, mono] = ["'Red Hat Display Variable'", "'Red Hat Mono Variable'"]
+  const [{ createBenchScene }] = await Promise.all([
+    import('./benchScene.js'),
+    document.fonts.load(`800 20px ${font}`),
+    document.fonts.load(`500 14px ${mono}`),
+  ])
+  return (canvas, size) => createBenchScene(canvas, { ...size, font, mono })
+}
+
 export default function BenchCanvas({
   net, onChange, width, height, cableKind = 'straight', selected, onSelect, onProblem, packet, movable = true, label,
 }) {
   const svg = useRef(null)
+  const canvas = useRef(null)
+  const [solid, setSolid] = useState(maySolid)
+  const [scene, setScene] = useState(null)
+  const { port: portPoint, cable: cablePath } = solid ? SOLID : FLAT
   const moving = useRef(null) // { id, dx, dy }
   const [loose, setLoose] = useState(null) // a cable with one end plugged in: { from, x, y, startX, startY, held }
+
+  useEffect(() => {
+    if (!solid) return
+    const el = canvas.current
+    const flat = () => setSolid(false) // no graphics card, a lost connection, a tired phone
+    let left = false
+    let made
+    const sizes = new ResizeObserver(() => made?.resize())
+    // The bench on the home page loads when it comes near.
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      near.disconnect()
+      loadScene()
+        .then((create) => {
+          if (left) return
+          made = create(el, { width, height })
+          sizes.observe(el)
+          setScene(made)
+        })
+        .catch(() => { if (!left) flat() })
+    }, { rootMargin: '400px' })
+    near.observe(el)
+    el.addEventListener('webglcontextlost', flat)
+    return () => {
+      left = true
+      near.disconnect()
+      sizes.disconnect()
+      el.removeEventListener('webglcontextlost', flat)
+      made?.dispose()
+      setScene(null)
+    }
+  }, [solid, width, height])
+
+  useEffect(() => {
+    scene?.update({ net, selected, held: loose && { ...loose, kind: cableKind } })
+  }, [scene, net, selected, loose, cableKind])
+  useEffect(() => {
+    if (packet) scene?.send(packet.cables)
+  }, [scene, packet])
 
   const pointOf = (e) => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current.getScreenCTM().inverse())
@@ -109,61 +187,65 @@ export default function BenchCanvas({
   }
 
   return (
-    <svg
-      ref={svg}
-      className={`bench${loose ? ' is-plugging' : ''}`}
-      viewBox={`0 0 ${width} ${height}`}
-      role="group"
-      aria-label={label}
-      onPointerDown={() => { setLoose(null); onSelect?.(null) }}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={() => { moving.current = null; setLoose(null) }}
-      onKeyDown={(e) => e.key === 'Escape' && setLoose(null)}
-    >
-      {net.cables.map((c) => {
-        const [aDevice, bDevice] = [c.a, c.b].map((end) => deviceOf(net, end.device))
-        const path = cablePath(portPoint(aDevice, c.a.port), portPoint(bDevice, c.b.port), aDevice, bDevice)
-        const isSelected = selected?.type === 'cable' && selected.id === c.id
-        return (
-          <g
-            key={c.id}
-            className={`bench-cable is-${c.kind}${isSelected ? ' is-selected' : ''}`}
-            onPointerDown={(e) => { e.stopPropagation(); onSelect?.({ type: 'cable', id: c.id }) }}
-          >
-            <path className="bench-cable-hit" d={path} />
-            <path data-cable={c.id} className="bench-cable-line" d={path} />
-          </g>
-        )
-      })}
+    <div className={`bench-stage${solid ? ' is-solid' : ''}${scene ? ' is-ready' : ''}`}>
+      {solid && <canvas ref={canvas} aria-hidden="true" />}
+      <svg
+        ref={svg}
+        className={`bench${loose ? ' is-plugging' : ''}`}
+        viewBox={`0 0 ${width} ${height}`}
+        role="group"
+        aria-label={label}
+        onPointerDown={() => { setLoose(null); onSelect?.(null) }}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={() => { moving.current = null; setLoose(null) }}
+        onKeyDown={(e) => e.key === 'Escape' && setLoose(null)}
+      >
+        {net.cables.map((c) => {
+          const path = cablePath(net, c)
+          const isSelected = selected?.type === 'cable' && selected.id === c.id
+          return (
+            <g
+              key={c.id}
+              className={`bench-cable is-${c.kind}${isSelected ? ' is-selected' : ''}`}
+              onPointerDown={(e) => { e.stopPropagation(); onSelect?.({ type: 'cable', id: c.id }) }}
+            >
+              <path className="bench-cable-hit" d={path} />
+              {!solid && <path data-cable={c.id} className="bench-cable-line" d={path} />}
+            </g>
+          )
+        })}
 
-      {net.devices.map((d) => (
-        <Device
-          key={d.id}
-          device={d}
-          net={net}
-          movable={movable}
-          from={loose?.from}
-          selected={selected?.type === 'device' && selected.id === d.id}
-          onDown={(e) => onDeviceDown(e, d)}
-          onOpen={() => onSelect?.({ type: 'device', id: d.id })}
-          onPortDown={onPortDown}
-          onPortKey={choosePort}
-        />
-      ))}
+        {net.devices.map((d) => (
+          <Device
+            key={d.id}
+            device={d}
+            net={net}
+            portPoint={portPoint}
+            solid={solid}
+            movable={movable}
+            from={loose?.from}
+            selected={selected?.type === 'device' && selected.id === d.id}
+            onDown={(e) => onDeviceDown(e, d)}
+            onOpen={() => onSelect?.({ type: 'device', id: d.id })}
+            onPortDown={onPortDown}
+            onPortKey={choosePort}
+          />
+        ))}
 
-      {loose && (
-        <path
-          className={`bench-loose is-${cableKind}`}
-          d={cablePath(portPoint(deviceOf(net, loose.from.device), loose.from.port), { x: loose.x, y: loose.y - 6 })}
-        />
-      )}
-      {packet && <Packet key={packet.key} svg={svg} packet={packet} />}
-    </svg>
+        {loose && !solid && (
+          <path
+            className={`bench-loose is-${cableKind}`}
+            d={flatCable(flatPort(deviceOf(net, loose.from.device), loose.from.port), { x: loose.x, y: loose.y - 6 })}
+          />
+        )}
+        {packet && !solid && <Packet key={packet.key} svg={svg} packet={packet} />}
+      </svg>
+    </div>
   )
 }
 
-function Device({ device, net, movable, from, selected, onDown, onOpen, onPortDown, onPortKey }) {
+function Device({ device, net, portPoint, solid, movable, from, selected, onDown, onOpen, onPortDown, onPortKey }) {
   const { id, kind, x, y, name } = device
   const pick = (e, run) => {
     if (e.key !== 'Enter' && e.key !== ' ') return
@@ -182,9 +264,15 @@ function Device({ device, net, movable, from, selected, onDown, onOpen, onPortDo
         onPointerDown={onDown}
         onKeyDown={(e) => pick(e, onOpen)}
       >
-        <Shape kind={kind} />
-        <text className="bench-name" y={{ pc: -8, server: -58, switch: -36, router: -36 }[kind]}>{name}</text>
-        {device.ports.Fa0 && (
+        {solid ? (
+          <path className="bench-hit" d={outlineOf(kind).path} transform={`translate(0 ${outlineOf(kind).y})`} />
+        ) : (
+          <>
+            <Shape kind={kind} />
+            <text className="bench-name" y={{ pc: -8, server: -58, switch: -36, router: -36 }[kind]}>{name}</text>
+          </>
+        )}
+        {!solid && device.ports.Fa0 && (
           <text className="bench-ip" y={{ pc: 11, server: 5 }[kind]}>{device.ports.Fa0.ip || 'no address'}</text>
         )}
       </g>
@@ -205,9 +293,15 @@ function Device({ device, net, movable, from, selected, onDown, onOpen, onPortDo
             onKeyDown={(e) => pick(e, () => onPortKey(device, port))}
           >
             <rect className="bench-port-hit" x="-14" y="-16" width="28" height="42" />
-            <path className="bench-port-hole" d="M-9 -8h18v11h-4v4h-10v-4h-4z" />
-            {cable && <rect className={`bench-plug is-${cable.kind}`} x="-6" y="-5" width="12" height="17" rx="1.500" />}
-            <circle className={`bench-light is-${!cable ? 'off' : state === 'connected' ? 'up' : 'down'}`} cx="0" cy="-14" r="3" />
+            {solid ? (
+              <rect className="bench-port-ring" x="-12.500" y="-11" width="25" height="22" rx="4" />
+            ) : (
+              <>
+                <path className="bench-port-hole" d="M-9 -8h18v11h-4v4h-10v-4h-4z" />
+                {cable && <rect className={`bench-plug is-${cable.kind}`} x="-6" y="-5" width="12" height="17" rx="1.500" />}
+                <circle className={`bench-light is-${!cable ? 'off' : state === 'connected' ? 'up' : 'down'}`} cx="0" cy="-14" r="3" />
+              </>
+            )}
           </g>
         )
       })}
