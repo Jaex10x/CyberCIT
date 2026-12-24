@@ -41,6 +41,15 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Vercel also gives every deployment and branch an address of its own, which its
+# "Visit" button opens. It names them in these variables.
+VERCEL_HOSTS = [
+    os.environ[name]
+    for name in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL')
+    if os.environ.get(name)
+]
+ALLOWED_HOSTS += VERCEL_HOSTS
+
 
 # Application definition
 
@@ -182,10 +191,11 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# The built React frontend: dist/ at the top of the repository, where Vercel
-# builds it (vercel.json). Its index.html is served for every page and its files
-# are served under /static/, so build it with --base=/static/.
-FRONTEND_DIST = Path(os.environ.get('FRONTEND_DIST', BASE_DIR.parent / 'dist')).resolve()
+# The built React frontend: dist/ next to manage.py, where Vercel builds it
+# (vercel.json). It has to be inside this folder, because Vercel runs only this
+# folder. Its index.html is served for every page and its files are served under
+# /static/, so build it with --base=/static/.
+FRONTEND_DIST = Path(os.environ.get('FRONTEND_DIST', BASE_DIR / 'dist')).resolve()
 STATICFILES_DIRS = [FRONTEND_DIST] if FRONTEND_DIST.is_dir() else []
 
 
@@ -217,7 +227,7 @@ SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8000').rstrip('/')
 PASSWORD_RESET_TIMEOUT = 60 * 60  # 1 hour
 
 # Behind an https proxy Django itself sees http, so name the real address.
-CSRF_TRUSTED_ORIGINS = [SITE_URL]
+CSRF_TRUSTED_ORIGINS = [SITE_URL, *(f'https://{host}' for host in VERCEL_HOSTS)]
 
 
 # Logging
