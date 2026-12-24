@@ -2,13 +2,13 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 
-from .models import User
+from .models import Exercise, User
 
 
 class UserCreationAdminForm(AdminUserCreationForm):
     class Meta:
         model = User
-        fields = ('email', 'full_name', 'role', 'student_id')
+        fields = ('email', 'full_name', 'student_id')
 
 
 class UserChangeAdminForm(UserChangeForm):
@@ -24,7 +24,7 @@ class UserAdmin(BaseUserAdmin):
 
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
-        ('Profile', {'fields': ('full_name', 'role', 'student_id')}),
+        ('Profile', {'fields': ('full_name', 'student_id')}),
         (
             'Permissions',
             {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')},
@@ -39,7 +39,6 @@ class UserAdmin(BaseUserAdmin):
                 'fields': (
                     'email',
                     'full_name',
-                    'role',
                     'student_id',
                     'usable_password',
                     'password1',
@@ -48,7 +47,14 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
-    list_display = ('full_name', 'email', 'role', 'student_id', 'is_staff', 'is_active')
-    list_filter = ('role', 'is_staff', 'is_superuser', 'is_active', 'groups')
+    list_display = ('full_name', 'email', 'student_id', 'is_staff', 'is_active')
+    list_filter = ('is_staff', 'is_superuser', 'is_active', 'groups')
     search_fields = ('full_name', 'email', 'student_id')
     ordering = ('full_name',)
+
+
+@admin.register(Exercise)
+class ExerciseAdmin(admin.ModelAdmin):
+    list_display = ('title', 'owner', 'created_at')
+    search_fields = ('title', 'owner__email')
+    autocomplete_fields = ('owner',)

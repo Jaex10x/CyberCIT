@@ -37,18 +37,17 @@ class LoginForm(forms.Form):
 
 
 class ProfileForm(forms.ModelForm):
-    """Name, role and student ID: what both ways of signing up ask for."""
+    """Name, and a student ID for those who have one."""
 
     class Meta:
         model = User
-        fields = ['full_name', 'role', 'student_id']
+        fields = ['full_name', 'student_id']
         error_messages = {
             'full_name': {'required': 'Please enter your full name.'},
             'email': {
                 'required': 'Please enter your email address.',
-                'invalid': 'That email doesn’t look quite right. Check that it looks like name@school.edu.',
+                'invalid': 'That email doesn’t look quite right. Check that it looks like name@example.com.',
             },
-            'role': {'required': 'Please choose Student or Teacher.'},
         }
 
     def clean_full_name(self):
@@ -56,10 +55,8 @@ class ProfileForm(forms.ModelForm):
 
     def clean_student_id(self):
         student_id = (self.cleaned_data.get('student_id') or '').strip()
-        if self.cleaned_data.get('role') != User.Role.STUDENT:
-            return None  # Teachers have no student ID.
         if not student_id:
-            raise ValidationError('Please enter your student ID.')
+            return None  # optional: anyone can make an account
         if User.objects.filter(student_id__iexact=student_id).exists():
             raise ValidationError('An account with this student ID already exists. Try logging in instead.')
         return student_id
@@ -76,7 +73,7 @@ class SignupForm(ProfileForm):
     )
 
     class Meta(ProfileForm.Meta):
-        fields = ['full_name', 'email', 'role', 'student_id']
+        fields = ['full_name', 'email', 'student_id']
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()

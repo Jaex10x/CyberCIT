@@ -12,6 +12,8 @@ from .forms import INVALID_LOGIN
 from .models import User
 
 PASSWORD = 'Packet-Tracer-42!'
+# The real hasher is slow on purpose. Tests don't need that.
+FAST_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 PAGE_DATA_RE = re.compile(r'<script id="page-data" type="application/json">(.*?)</script>', re.S)
 
 
@@ -27,7 +29,7 @@ class PageTestCase(TestCase):
             '<body><div id="root"></div></body></html>',
             encoding='utf-8',
         )
-        cls._settings = override_settings(FRONTEND_DIST=cls._dist)
+        cls._settings = override_settings(FRONTEND_DIST=cls._dist, PASSWORD_HASHERS=FAST_HASHERS)
         cls._settings.enable()
 
     @classmethod
@@ -45,7 +47,6 @@ class PageTestCase(TestCase):
         data = {
             'email': 'alex.reyes@school.edu',
             'full_name': 'Alex Reyes',
-            'role': User.Role.STUDENT,
             'student_id': '2024-00123',
             **fields,
         }
@@ -55,7 +56,6 @@ class PageTestCase(TestCase):
         return {
             'full_name': 'Maria Santos',
             'email': 'maria.santos@school.edu',
-            'role': 'student',
             'student_id': '2024-00456',
             'password': PASSWORD,
             'confirm': PASSWORD,
@@ -93,13 +93,15 @@ class SignupTests(PageTestCase):
         self.assertEqual(User.objects.count(), 1)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
-    def test_teacher_signs_up_without_student_id(self):
-        response = self.client.post(
-            reverse('signup'),
-            self.signup_data(role='teacher', student_id='ignored', email='t@school.edu'),
-        )
-        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
-        self.assertIsNone(User.objects.get(email='t@school.edu').student_id)
+    def test_student_id_is_optional(self):
+        self.client.post(reverse('signup'), self.signup_data(student_id='  '))
+        self.assertIsNone(User.objects.get().student_id)
+
+    def test_student_id_must_be_unique(self):
+        self.make_student(email='other@school.edu', student_id='2024-00456')
+        response = self.client.post(reverse('signup'), self.signup_data())
+        self.assertIn('student_id', self.page_data(response)['form']['errors'])
+        self.assertEqual(User.objects.count(), 1)
 
     def test_mismatched_and_weak_passwords_are_rejected(self):
         response = self.client.post(
@@ -330,14 +332,14 @@ class GoogleSignInTests(PageTestCase):
         page = self.page_data(self.client.get(reverse('google_signup')))
         self.assertEqual(page['google'], {'email': 'alex.reyes@school.edu', 'fullName': 'Alex Reyes'})
 
-        # Missing student ID: the page comes back with the error.
-        response = self.client.post(reverse('google_signup'), {'full_name': 'Alex Reyes', 'role': 'student'})
-        self.assertIn('student_id', self.page_data(response)['form']['errors'])
+        # Missing name: the page comes back with the error.
+        response = self.client.post(reverse('google_signup'), {'full_name': ''})
+        self.assertIn('full_name', self.page_data(response)['form']['errors'])
 
         response = self.client.post(
             reverse('google_signup'),
             # An email in the form is ignored: it comes from Google only.
-            {'full_name': 'Alex Reyes', 'role': 'student', 'student_id': '2024-00123', 'email': 'x@evil.example'},
+            {'full_name': 'Alex Reyes', 'student_id': '2024-00123', 'email': 'x@evil.example'},
         )
         self.assertRedirects(response, '/home/#/practice', fetch_redirect_response=False)
         user = User.objects.get()
@@ -345,11 +347,6 @@ class GoogleSignInTests(PageTestCase):
         self.assertFalse(user.has_usable_password())
         self.assertEqual(str(user.pk), self.client.session[SESSION_KEY])
         self.assertTrue(self.client.session.get_expire_at_browser_close())
-
-    def test_new_teacher_needs_no_student_id(self):
-        self.sign_in()
-        self.client.post(reverse('google_signup'), {'full_name': 'Ms Cruz', 'role': 'teacher', 'student_id': 'x'})
-        self.assertIsNone(User.objects.get().student_id)
 
     def test_finish_signup_without_google_goes_to_signup(self):
         response = self.client.get(reverse('google_signup'))

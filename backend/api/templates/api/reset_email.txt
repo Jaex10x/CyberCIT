@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ user.get_short_name }},
+
+Someone asked for a new password for your CyberCIT account. If it was you, open this link and choose one:
+
+{{ domain }}/#/reset/{{ uid }}/{{ token }}
+
+The link works once, for one hour. If you did not ask for it, ignore this email. Your password stays the same.
+
+CyberCIT
+{% endautoescape %}
