@@ -218,3 +218,16 @@ PASSWORD_RESET_TIMEOUT = 60 * 60  # 1 hour
 
 # Behind an https proxy Django itself sees http, so name the real address.
 CSRF_TRUSTED_ORIGINS = [SITE_URL]
+
+
+# Logging
+# https://docs.djangoproject.com/en/6.1/topics/logging/
+
+# With DEBUG off, Django only emails errors to ADMINS. Print them as well, so
+# that they show up in the server's logs (on Vercel: the project's Logs page).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'django': {'handlers': ['console'], 'level': 'INFO'}},
+}
