@@ -47,7 +47,7 @@ function MissingCable() {
   const plugged = cable && isLinkUp(net, cable)
   const status = message ?? (plugged
     ? 'The link lights are green. Now see if PC1 can reach PC2.'
-    : 'Drag from the port under PC2 to a free port on the switch.')
+    : 'Drag from the port of PC2 to a free port on the switch.')
 
   const send = () => {
     const result = ping(net, 'PC1', TARGET)

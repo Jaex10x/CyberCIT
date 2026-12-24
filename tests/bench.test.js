@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { CABLE, SIZE, cableEnd, cablePoints, freeSpot, pathOf, project } from '../src/components/benchSpace.js'
 import { BENCH_TASKS, benchTaskOf, heroBench } from '../src/data/benchTasks.js'
 import {
-  addDevice, addressProblem, canReach, connect, parseMask, ping, removeDevice, runCommand, unplug, updateDevice, updatePort,
+  addDevice, addressProblem, canReach, connect, deviceOf, parseMask, ping, removeDevice, runCommand, unplug, updateDevice, updatePort,
 } from '../src/lib/net/sim.js'
 
 const set = (net, id, ip, mask = '255.255.255.0', gateway = '', port = 'Fa0') =>
@@ -115,4 +116,38 @@ test('device command line', () => {
   assert.match(runCommand(net, 'PC1', 'arp -a').out[1], /10\.0\.1\.1/)
   assert.match(runCommand(net, 'PC1', 'ipconfig').out.join('\n'), /10\.0\.1\.10/)
   assert.match(runCommand(net, 'PC1', 'rm').out[0], /not a command/)
+})
+
+test('3D cables start and end in their ports and never sink into the table', () => {
+  for (const task of BENCH_TASKS) {
+    const net = SOLUTIONS[task.id](task.start())
+    for (const c of net.cables) {
+      const [a, b] = [c.a, c.b].map((end) => deviceOf(net, end.device))
+      const ends = [cableEnd(a, c.a.port), cableEnd(b, c.b.port)]
+      const points = cablePoints(...ends, a, b)
+      const far = (p, end) => Math.hypot(...p.map((v, i) => v - end[i]))
+      assert.ok(far(points[0], ends[0]) < 20 && far(points.at(-1), ends[1]) < 20)
+      assert.ok(points.every((p) => p.every(Number.isFinite) && p[1] >= CABLE - 0.01))
+      const jump = Math.max(...points.slice(1).map((p, i) => far(p, points[i])))
+      assert.ok(jump < 90, `${task.id} ${c.id} jumps ${jump}`)
+      assert.match(pathOf(points), /^M[-\d. L]+$/)
+    }
+  }
+  assert.ok(project(cableEnd(BENCH_TASKS[0].start().devices[0], 'Fa0')).y > 190)
+})
+
+test('new devices do not stand in each other', () => {
+  let net = { devices: [], cables: [] }
+  for (const kind of ['pc', 'pc', 'switch', 'router', 'server', 'pc', 'switch', 'server']) {
+    const { x, y } = freeSpot(net, kind, 960, 560)
+    for (const d of net.devices) {
+      assert.ok(Math.abs(d.x - x) >= (SIZE[d.kind].w + SIZE[kind].w) / 2 || Math.abs(d.y - y) >= 130, `${kind} on ${d.id}`)
+    }
+    net = addDevice(net, kind, x, y).net
+  }
+  for (let i = 0; i < 30; i++) {
+    const { x, y } = freeSpot(net, 'pc', 960, 560)
+    assert.ok(!net.devices.some((d) => d.x === x && d.y === y) && x > 50 && x < 910 && y > 50 && y < 500)
+    net = addDevice(net, 'pc', x, y).net
+  }
 })
