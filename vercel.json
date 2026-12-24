@@ -1,10 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "django",
-  "buildCommand": "npm ci --include=dev && npm run build -- --base=/static/",
-  "functions": {
-    "backend/config/wsgi.py": {
-      "includeFiles": "dist/index.html"
-    }
-  }
+  "buildCommand": "npm ci --include=dev && npm run build -- --base=/static/ --outDir=backend/dist"
 }
