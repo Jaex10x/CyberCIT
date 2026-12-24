@@ -156,6 +156,9 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'landing'
 
+# Outside your own computer, cookies only travel over https.
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+
 # "Remember me" keeps a session this long (2 weeks); without it, the session
 # ends when the browser closes. Set per login in api/views.py.
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
@@ -179,17 +182,39 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# The built React frontend (`npm run build` in the CyberCIT folder). Its
-# index.html is served for every page and its files are served under /static/.
-FRONTEND_DIST = Path(os.environ.get('FRONTEND_DIST', BASE_DIR.parent / 'CyberCIT' / 'dist')).resolve()
+# The built React frontend: dist/ at the top of the repository, where Vercel
+# builds it (vercel.json). Its index.html is served for every page and its files
+# are served under /static/, so build it with --base=/static/.
+FRONTEND_DIST = Path(os.environ.get('FRONTEND_DIST', BASE_DIR.parent / 'dist')).resolve()
 STATICFILES_DIRS = [FRONTEND_DIST] if FRONTEND_DIST.is_dir() else []
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Without EMAIL_HOST, emails (the link for a new password) are printed in this
+# terminal instead of sent.
+if os.environ.get('EMAIL_HOST'):
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': os.environ['EMAIL_HOST'],
+                'port': int(os.environ.get('EMAIL_PORT', '587')),
+                'username': os.environ.get('EMAIL_HOST_USER', ''),
+                'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
+                'use_tls': True,
+                'timeout': 10,
+            },
+        },
+    }
+else:
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'CyberCIT <noreply@localhost>')
+
+# The address people use to open the site, for links in emails.
+SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8000').rstrip('/')
+PASSWORD_RESET_TIMEOUT = 60 * 60  # 1 hour
+
+# Behind an https proxy Django itself sees http, so name the real address.
+CSRF_TRUSTED_ORIGINS = [SITE_URL]

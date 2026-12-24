@@ -60,7 +60,6 @@ def _user_data(user):
     return {
         'fullName': user.full_name,
         'email': user.email,
-        'role': user.role,
         'studentId': user.student_id,
     }
 
@@ -127,7 +126,6 @@ def login_view(request):
 
     values = {
         'identifier': request.POST.get('identifier', ''),
-        'role': request.POST.get('role', User.Role.STUDENT),
         'remember': bool(request.POST.get('remember')),
     }
     return _render_page(request, {'next': next_url, 'form': _form_data(form, values)})
@@ -150,7 +148,7 @@ def signup_view(request):
         request.session.set_expiry(BROWSER_SESSION)
         return redirect(settings.LOGIN_REDIRECT_URL)
 
-    values = {field: request.POST.get(field, '') for field in ('full_name', 'email', 'role', 'student_id')}
+    values = {field: request.POST.get(field, '') for field in ('full_name', 'email', 'student_id')}
     return _render_page(request, {'form': _form_data(form, values)})
 
 
@@ -203,7 +201,7 @@ def google_login(request):
             return _back_to_login(request, GOOGLE_FAILED, next_url)
 
     if user is None:
-        # A new account: ask for the rest (role, student ID) first.
+        # A new account: ask for the rest (name, student ID) first.
         request.session[GOOGLE_SIGNUP_KEY] = {**identity, 'next': next_url, 'remember': remember}
         return redirect('google_signup')
 
@@ -239,7 +237,7 @@ def google_signup_view(request):
         _log_in(request, user, pending['remember'])
         return redirect(pending['next'])
 
-    values = {field: request.POST.get(field, '') for field in ('full_name', 'role', 'student_id')}
+    values = {field: request.POST.get(field, '') for field in ('full_name', 'student_id')}
     return _render_page(request, {'google': google, 'form': _form_data(form, values)})
 
 

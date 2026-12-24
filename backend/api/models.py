@@ -1,5 +1,4 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
-from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -24,17 +23,12 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
-        extra_fields.setdefault('role', User.Role.TEACHER)
         if extra_fields['is_staff'] is not True or extra_fields['is_superuser'] is not True:
             raise ValueError('A superuser must have is_staff=True and is_superuser=True.')
         return self._create_user(email, password, **extra_fields)
 
 
 class User(AbstractUser):
-    class Role(models.TextChoices):
-        STUDENT = 'student', 'Student'
-        TEACHER = 'teacher', 'Teacher'
-
     # Replaced by full_name and email.
     username = None
     first_name = None
@@ -42,9 +36,8 @@ class User(AbstractUser):
 
     full_name = models.CharField(max_length=150)
     email = models.EmailField('email address', unique=True)
-    # Teachers have no student ID; NULL (not '') keeps the unique constraint happy.
+    # Optional. NULL (not '') keeps the unique constraint happy.
     student_id = models.CharField('student ID', max_length=32, unique=True, null=True, blank=True)
-    role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
     # The user's id in Supabase Auth, set the first time they sign in with Google.
     supabase_id = models.UUIDField('Supabase user ID', unique=True, null=True, blank=True, editable=False)
 
@@ -68,11 +61,43 @@ class User(AbstractUser):
         super().clean()
         self.email = (self.email or '').strip().lower()
         self.student_id = (self.student_id or '').strip() or None
-        if self.role == self.Role.STUDENT and not self.student_id:
-            raise ValidationError({'student_id': 'Students need a student ID.'})
 
     def get_full_name(self):
         return self.full_name
 
     def get_short_name(self):
         return self.full_name.split()[0] if self.full_name else self.email
+
+
+class FinishedItem(models.Model):
+    """A lesson, lab, bench task or own exercise that someone finished. `item` is its id
+    on the site, such as "linux-2"."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='finished')
+    item = models.CharField(max_length=60)
+    finished_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'item'], name='one_row_per_finished_item')]
+
+    def __str__(self):
+        return self.item
+
+
+class Exercise(models.Model):
+    """A network bench exercise that someone made for themselves."""
+
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='exercises')
+    title = models.CharField(max_length=80)
+    brief = models.TextField(blank=True)
+    net = models.JSONField(help_text='The finished network: {"devices": [...], "cables": [...]}')
+    goals = models.JSONField()
+    remove = models.JSONField(help_text='What is missing at the start: "cables", "addresses", "routes"')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return self.title
