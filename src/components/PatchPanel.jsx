@@ -24,13 +24,13 @@ const mayPlay = () =>
   !/2g|3g/.test(navigator.connection?.effectiveType ?? '')
 
 async function loadScene(canvas) {
-  const logo = new Image(880, 1070)
+  const logo = new Image(880, 1050)
   logo.src = logoUrl
   const font = "'Red Hat Display Variable'"
   const [{ createPatchScene }] = await Promise.all([
     import('./patchScene.js'),
     logo.decode(),
-    document.fonts.load(`800 40px ${font}`),
+    document.fonts.load(`900 40px ${font}`),
   ])
   return () => createPatchScene(canvas, CABLES, { font, logo })
 }

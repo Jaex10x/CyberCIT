@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CABLE, SIZE, cableEnd, cablePoints, freeSpot, pathOf, project } from '../src/components/benchSpace.js'
+import { LEG_MS, STOP_MS, momentOf, packetOf, testOf } from '../src/components/packet.js'
 import { BENCH_TASKS, benchTaskOf, heroBench } from '../src/data/benchTasks.js'
 import {
   addDevice, addressProblem, canReach, connect, deviceOf, parseMask, ping, removeDevice, runCommand, unplug, updateDevice, updatePort,
@@ -150,4 +151,64 @@ test('new devices do not stand in each other', () => {
     assert.ok(!net.devices.some((d) => d.x === x && d.y === y) && x > 50 && x < 910 && y > 50 && y < 500)
     net = addDevice(net, 'pc', x, y).net
   }
+})
+
+test('a ping shows its way there and back', () => {
+  const net = plug(heroBench(), ['PC2', 'Fa0'], ['Switch1', 'Fa0/6'])
+  const { cables } = packetOf(net, ping(net, 'PC1', '192.168.1.20'))
+  assert.deepEqual(cables.map((c) => [c.id, c.reverse, c.text, c.stop]), [
+    ['c1', false, 'PING', false], ['c2', true, 'PING', false],
+    ['c2', false, 'REPLY', false], ['c1', true, 'REPLY', false],
+  ])
+})
+
+test('a ping stops at a cable of the wrong type', () => {
+  // On the PC itself.
+  let net = plug(benchTaskOf('two-computers').start(), ['PC1', 'Fa0'], ['PC2', 'Fa0'])
+  net = set(set(net, 'PC1', '192.168.1.10'), 'PC2', '192.168.1.20')
+  assert.deepEqual(packetOf(net, ping(net, 'PC1', '192.168.1.20')).cables, [
+    { id: 'c1', reverse: false, text: 'PING', stop: true },
+  ])
+  // Behind a switch: the good cable comes first.
+  net = plug(heroBench(), ['PC2', 'Fa0'], ['Switch1', 'Fa0/6'], 'crossover')
+  const result = ping(net, 'PC1', '192.168.1.20')
+  assert.equal(result.ok, false)
+  assert.deepEqual(packetOf(net, result).cables, [
+    { id: 'c1', reverse: false, text: 'PING', stop: false },
+    { id: 'c2', reverse: true, text: 'PING', stop: true },
+  ])
+})
+
+test('nothing moves when nothing is sent', () => {
+  const net = heroBench()
+  assert.equal(packetOf(net, ping(net, 'PC1', '192.168.1.20')), null)
+  assert.equal(packetOf(net, undefined), null)
+})
+
+test('plugging in a cable sends a test signal, without any address', () => {
+  const start = benchTaskOf('two-computers').start()
+  const good = plug(start, ['PC1', 'Fa0'], ['PC2', 'Fa0'], 'crossover')
+  assert.deepEqual(testOf(good, 'c1').cables, [
+    { id: 'c1', reverse: false, text: 'TEST', stop: false },
+    { id: 'c1', reverse: true, text: 'TEST', stop: false },
+  ])
+  const wrong = plug(start, ['PC1', 'Fa0'], ['PC2', 'Fa0'], 'straight')
+  assert.deepEqual(testOf(wrong, 'c1').cables, [{ id: 'c1', reverse: false, text: 'TEST', stop: true }])
+  assert.notEqual(testOf(good, 'c1').key, testOf(good, 'c1').key)
+})
+
+test('data moves from cable to cable, then disappears', () => {
+  const there = { id: 'c1', reverse: false, text: 'PING', stop: false }
+  const back = { id: 'c1', reverse: true, text: 'REPLY', stop: false }
+  assert.deepEqual(momentOf([there, back], LEG_MS / 4), { id: 'c1', at: 0.25, back: false, text: 'PING', stopped: false })
+  assert.deepEqual(momentOf([there, back], LEG_MS * 1.25), { id: 'c1', at: 0.75, back: true, text: 'REPLY', stopped: false })
+  assert.equal(momentOf([there, back], LEG_MS * 2), null)
+})
+
+test('data waits in red at the far end of a wrong cable', () => {
+  const stop = { id: 'c1', reverse: false, text: 'PING', stop: true }
+  assert.equal(momentOf([stop], LEG_MS / 2).stopped, false)
+  assert.deepEqual(momentOf([stop], LEG_MS + 10), { id: 'c1', at: 1, back: false, text: 'PING', stopped: true })
+  assert.equal(momentOf([{ ...stop, reverse: true }], LEG_MS + 10).at, 0)
+  assert.equal(momentOf([stop], LEG_MS + STOP_MS), null)
 })

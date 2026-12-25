@@ -10,6 +10,7 @@ const load = {
   lesson: () => import('./pages/LessonPage.jsx'),
   machine: () => import('./pages/MachinePage.jsx'),
   bench: () => import('./pages/BenchPage.jsx'),
+  rack: () => import('./pages/RackPage.jsx'),
   subnet: () => import('./pages/SubnetPage.jsx'),
   auth: () => import('./pages/AuthPage.jsx'),
   account: () => import('./pages/AccountPage.jsx'),
@@ -22,11 +23,12 @@ const NAV = [
   { label: 'Topics', href: ROUTES.topics, pages: ['topics', 'topic', 'lesson'] },
   { label: 'Linux machine', href: ROUTES.machine, pages: ['machine'] },
   { label: 'Network bench', href: ROUTES.bench, pages: ['bench', 'make', 'mine'] },
+  { label: 'Server rack', href: ROUTES.rack, pages: ['rack'] },
   { label: 'Subnet drill', href: ROUTES.subnet, pages: ['subnet'] },
 ]
 
 // Pages that fill the window, so they have no footer.
-const NO_FOOTER = ['bench', 'make', 'mine', ...AUTH_PAGES]
+const NO_FOOTER = ['bench', 'rack', 'make', 'mine', ...AUTH_PAGES]
 
 // Where to go after logging in: the page someone came from.
 let lastPage = ROUTES.home
@@ -135,15 +137,13 @@ function AccountLink({ page }) {
   )
 }
 
-// A padlock whose body is the shield and whose keyhole is a network port. The port has
-// no contacts here because they blur at this size; assets/home/logo.svg has them.
+// The letters C, I and T make up a shield, and the I has a keyhole. The same shapes are
+// in assets/home/logo.svg. docs/logo has files to use outside the site.
 function LogoMark() {
   return (
-    <svg width="28" height="34" viewBox="4 4 88 107" aria-hidden="true">
-      <path fill="var(--logo)" d="M9 6H87a3 3 0 0 1 3 3V52C90 80 74 98 48 109 22 98 6 80 6 52V9a3 3 0 0 1 3-3z" />
-      <path fill="none" stroke="#fff" strokeWidth="6.72" d="M29.52 49V40.6a18.48 18.48 0 0 1 36.96 0V49" />
-      <path fill="#fff" d="M22 47H74a2 2 0 0 1 2 2V52C76 76 61.03 86.95 48 93.54C34.97 86.95 20 76 20 52V49a2 2 0 0 1 2-2z" />
-      <path fill="var(--logo)" d="M32.04 54.56h31.92v14.7h-7.56v7.44h-16.8v-7.44h-7.56z" />
+    <svg width="29" height="34" viewBox="4 4 88 105" aria-hidden="true">
+      <path fill="var(--logo)" d="M32 4H4V54C4 75.79 14.91 90.92 32 101.28V72H26C22 67 20 61 20 53V20H32zM64 4H92V20H86V79.19C82.2 86.26 76.74 92.23 70 97.25V20H64z" />
+      <path fill="var(--logo-red)" fillRule="evenodd" d="M38 4H58V104.59C54.83 106.19 51.49 107.66 48 109C44.51 107.66 41.17 106.19 38 104.59zM48 30a6 6 0 0 0-3.1 11.1L42.8 56h10.4l-2.1-14.9A6 6 0 0 0 48 30z" />
     </svg>
   )
 }

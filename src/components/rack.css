@@ -1,0 +1,173 @@
+/* The server rack: what lies on top of its 3D drawing, and the flat drawing. */
+
+.bench-surface .rack {
+  display: block;
+  cursor: move;
+  touch-action: none; /* one finger turns the rack, two zoom */
+}
+.rack-gear {
+  cursor: pointer;
+}
+.rack-gear.is-movable {
+  cursor: grab;
+}
+.is-carrying,
+.is-carrying .rack-gear {
+  cursor: grabbing;
+}
+.rack-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 3;
+}
+.rack-gear:hover .rack-hit {
+  stroke: rgb(31 85 214 / 0.5);
+}
+.rack-gear.is-selected .rack-hit,
+.rack-gear:focus-visible .rack-hit {
+  stroke: var(--blue);
+  stroke-width: 4;
+}
+.rack :is(.rack-gear, .rack-socket, .rack-unit):focus {
+  outline: none; /* its own outline turns blue instead */
+}
+
+.rack-socket {
+  cursor: crosshair;
+}
+.rack-socket-hit {
+  fill: transparent;
+}
+.rack-socket-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3.5;
+}
+.rack-socket:is(:hover, :focus-visible, .is-armed) .rack-socket-ring {
+  stroke: #4f86ff; /* also visible on the dark cases */
+}
+.rack-light {
+  fill: #8a9490;
+}
+.rack-light.is-up {
+  fill: var(--light);
+}
+
+.rack-unit {
+  cursor: pointer;
+}
+.rack-unit polygon {
+  fill: rgb(79 134 255 / 0.16);
+  stroke: #4f86ff;
+  stroke-width: 1.5;
+}
+.rack-unit:is(:hover, :focus-visible) polygon {
+  fill: rgb(79 134 255 / 0.55);
+  stroke-width: 3;
+}
+.rack .rack-unit text {
+  font-size: 17px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #fff;
+  pointer-events: none;
+}
+.rack-target {
+  fill: rgb(18 184 78 / 0.28);
+  stroke: var(--light);
+  stroke-width: 4;
+  pointer-events: none;
+}
+.rack-target.is-full {
+  fill: rgb(226 72 28 / 0.3);
+  stroke: var(--orange);
+}
+
+.rack-cord {
+  cursor: pointer;
+  fill: none;
+}
+.rack-cord-hit {
+  stroke: transparent;
+  stroke-width: 16;
+}
+.rack-cord-chosen {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 9 8;
+  pointer-events: none;
+}
+.is-plugging .rack-cord {
+  pointer-events: none;
+}
+
+/* Only without WebGL */
+.rack-cord-line {
+  fill: none;
+  stroke: #9aa5a9;
+  stroke-width: 7;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.is-blue > .rack-cord-line {
+  stroke: #3f74f0;
+}
+.is-yellow > .rack-cord-line {
+  stroke: var(--yellow);
+}
+.rack-frame {
+  fill: #2f373b;
+}
+.rack-slot {
+  fill: #20272a;
+}
+.rack .rack-number {
+  font-size: 13px;
+  text-anchor: middle;
+  fill: #c9d0d2;
+}
+.rack-shelf {
+  fill: #a9b2b5;
+}
+.rack-case {
+  fill: #465157;
+  stroke: #8b9296;
+}
+.rack-case:is(.is-switch, .is-router) {
+  fill: #2f5f6b;
+}
+.rack .rack-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 750;
+  fill: #fff;
+}
+
+/* ---------- Page ---------- */
+.rack-stage {
+  width: min(100%, calc((100svh - var(--header-h) - 150px) * 1.35));
+  margin: 0 auto;
+  align-self: start; /* it must not move when the settings next to it grow */
+}
+.rack-offices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rack-offices button {
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  cursor: pointer;
+}
+.rack-offices button[aria-pressed='true'] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+@media (max-width: 800px) {
+  .bench-surface .rack-stage .bench-stage {
+    width: 100%; /* zoom in instead of scrolling sideways */
+  }
+}

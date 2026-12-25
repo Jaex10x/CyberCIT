@@ -2,7 +2,7 @@ import { use, useEffect, useState } from 'react'
 import { Missing } from '../Site.jsx'
 import SubnetDrill from '../components/SubnetDrill.jsx'
 import { LAB_GUIDES } from '../data/labs.js'
-import { LESSON_BY_ID, TRACK_BY_ID, benchTasksOf } from '../data/tracks.js'
+import { LESSON_BY_ID, TRACK_BY_ID, handsOnOf } from '../data/tracks.js'
 import { markDone, unmark, useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
 import { loadNotes } from './notes.js'
@@ -115,7 +115,7 @@ function useSectionInView(sections) {
 
 function PracticeLinks({ topic }) {
   const labs = [
-    ...benchTasksOf(topic.id).map((t) => ({ id: t.id, title: t.title, href: ROUTES.task(t.id) })),
+    ...handsOnOf(topic.id),
     ...topic.labs.map((id) => ({ id, title: LAB_GUIDES[id].title, href: ROUTES.lab(id) })),
   ]
   const done = useDone()

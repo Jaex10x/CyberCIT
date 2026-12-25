@@ -1,6 +1,6 @@
 import { Missing } from '../Site.jsx'
 import { LAB_GUIDES } from '../data/labs.js'
-import { TRACK_BY_ID, TRACKS, areaOf, benchTasksOf } from '../data/tracks.js'
+import { TRACK_BY_ID, TRACKS, areaOf, handsOnOf } from '../data/tracks.js'
 import { useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
 
@@ -11,7 +11,7 @@ export default function TopicPage({ id }) {
   if (!topic) return <Missing>There is no topic with this name.</Missing>
 
   const labs = [
-    ...benchTasksOf(id).map((t) => ({ id: t.id, title: t.title, text: t.brief, where: 'Network bench', href: ROUTES.task(t.id) })),
+    ...handsOnOf(id),
     ...topic.labs.map((l) => ({ id: l, title: LAB_GUIDES[l].title, text: LAB_GUIDES[l].summary, where: 'Linux machine', href: ROUTES.lab(l) })),
   ]
   const next = topic.lessons.find((l) => !done.has(l.id))

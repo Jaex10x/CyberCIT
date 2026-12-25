@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { KINDS, cableAt, connect, deviceOf, isLinkUp, updateDevice } from '../lib/net/sim.js'
 import { cableEnd, cablePoints, outlineOf, pathOf, project } from './benchSpace.js'
+import { momentOf, testOf } from './packet.js'
 import './bench.css'
 
 // The drawing of the network bench: devices to move and ports to join with cables.
 // Drag from port to port, or choose one port and then another (mouse or keyboard).
 //
 // The devices and cables are 3D (benchScene.js). The SVG on top of them is transparent
-// and takes the clicks and the keyboard. Without WebGL the SVG draws everything, flat.
+// and takes the clicks and the keyboard. It also draws the data in the cables. Without
+// WebGL the SVG draws everything, flat.
 
 const SNAP = 42 // how close to a port a cable end has to be dropped
-const CABLE_MS = 380
+const TRAIL = 90 // how much of the cable lights up behind the data
 
 function flatPort(device, port) {
   const i = KINDS[device.kind].ports.indexOf(port)
@@ -73,7 +75,7 @@ async function loadScene() {
 }
 
 export default function BenchCanvas({
-  net, onChange, width, height, cableKind = 'straight', selected, onSelect, onProblem, packet, movable = true, label,
+  net, onChange, width, height, cableKind = 'straight', selected, onSelect, onProblem, onPlug, packet, movable = true, label,
 }) {
   const svg = useRef(null)
   const canvas = useRef(null)
@@ -118,9 +120,6 @@ export default function BenchCanvas({
   useEffect(() => {
     scene?.update({ net, selected, held: loose && { ...loose, kind: cableKind } })
   }, [scene, net, selected, loose, cableKind])
-  useEffect(() => {
-    if (packet) scene?.send(packet.cables)
-  }, [scene, packet])
 
   const pointOf = (e) => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current.getScreenCTM().inverse())
@@ -131,7 +130,10 @@ export default function BenchCanvas({
     const { net: next, error } = connect(net, loose.from, to, cableKind)
     setLoose(null)
     if (error) onProblem?.(error)
-    else onChange(next)
+    else {
+      onChange(next)
+      onPlug?.(testOf(next, next.cables.at(-1).id))
+    }
   }
 
   // A port was pressed, or chosen with the keyboard.
@@ -210,8 +212,8 @@ export default function BenchCanvas({
               className={`bench-cable is-${c.kind}${isSelected ? ' is-selected' : ''}`}
               onPointerDown={(e) => { e.stopPropagation(); onSelect?.({ type: 'cable', id: c.id }) }}
             >
-              <path className="bench-cable-hit" d={path} />
-              {!solid && <path data-cable={c.id} className="bench-cable-line" d={path} />}
+              <path data-cable={c.id} className="bench-cable-hit" d={path} />
+              {!solid && <path className="bench-cable-line" d={path} />}
             </g>
           )
         })}
@@ -239,7 +241,7 @@ export default function BenchCanvas({
             d={flatCable(flatPort(deviceOf(net, loose.from.device), loose.from.port), { x: loose.x, y: loose.y - 6 })}
           />
         )}
-        {packet && !solid && <Packet key={packet.key} svg={svg} packet={packet} />}
+        {packet && <Packet key={packet.key} svg={svg} packet={packet} />}
       </svg>
     </div>
   )
@@ -338,27 +340,44 @@ function Shape({ kind }) {
   )
 }
 
-// A packet that follows its cables. It moves the dot directly, without re-rendering.
-function Packet({ svg, packet }) {
-  const dot = useRef(null)
+// Data that follows its cables, with a bright stretch of cable behind it. It moves
+// directly, without re-rendering.
+export function Packet({ svg, packet }) {
+  const box = useRef(null)
+  const trail = useRef(null)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let frame
     let start
     const step = (now) => {
       start ??= now
-      const at = (now - start) / CABLE_MS
-      const leg = packet.cables[Math.floor(at)]
-      const path = leg && svg.current?.querySelector(`[data-cable="${leg.id}"]`)
-      if (!path) return dot.current?.setAttribute('visibility', 'hidden')
+      const moment = momentOf(packet.cables, now - start)
+      const path = moment && svg.current?.querySelector(`[data-cable="${moment.id}"]`)
+      for (const el of [box.current, trail.current]) el?.setAttribute('visibility', path ? 'visible' : 'hidden')
+      if (!path || !box.current) return // it arrived, or someone pulled the cable out
       const length = path.getTotalLength()
-      const p = path.getPointAtLength(length * (leg.reverse ? 1 - (at % 1) : at % 1))
-      dot.current?.setAttribute('transform', `translate(${p.x} ${p.y})`)
-      dot.current?.setAttribute('visibility', 'visible')
+      const head = length * moment.at
+      const { x, y } = path.getPointAtLength(head)
+      box.current.setAttribute('transform', `translate(${x} ${y})`)
+      box.current.classList.toggle('is-stopped', moment.stopped)
+      box.current.lastChild.textContent = moment.text
+      const from = moment.back ? head : Math.max(0, head - TRAIL)
+      const to = moment.back ? Math.min(length, head + TRAIL) : head
+      trail.current.setAttribute('d', path.getAttribute('d'))
+      trail.current.setAttribute('stroke-dasharray', `0 ${from} ${to - from} ${length}`)
+      trail.current.classList.toggle('is-stopped', moment.stopped)
       frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
   }, [packet, svg])
-  return <rect ref={dot} className="bench-packet" x="-9" y="-6" width="18" height="12" rx="1" visibility="hidden" />
+  return (
+    <g className="bench-data" aria-hidden="true">
+      <path ref={trail} className="bench-trail" visibility="hidden" />
+      <g ref={box} className="bench-packet" visibility="hidden">
+        <rect x="-28" y="-12" width="56" height="24" rx="3" />
+        <text y="4.5" />
+      </g>
+    </g>
+  )
 }

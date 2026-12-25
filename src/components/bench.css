@@ -178,11 +178,34 @@
 .bench-plug.is-crossover {
   fill: var(--orange);
 }
-.bench-packet {
+.bench-data {
+  pointer-events: none;
+}
+.bench-trail {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 6;
+}
+.bench-trail.is-stopped {
+  stroke: #f03a2e;
+}
+.bench-packet rect {
   fill: var(--yellow);
   stroke: var(--navy);
   stroke-width: 2;
-  pointer-events: none;
+}
+.bench-packet text {
+  fill: var(--navy);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.bench-packet.is-stopped rect {
+  fill: #c4261b;
+}
+.bench-packet.is-stopped text {
+  fill: var(--white);
 }
 
 /* A small drawing of a network */
@@ -567,51 +590,66 @@
   gap: 10px;
 }
 
-.bench-console label {
-  font-weight: 700;
+/* The command line of a device, in the colors of the Windows Command Prompt. */
+.bench-console {
+  border: 1px solid #0c0c0c;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  color-scheme: dark; /* dark scrollbar */
 }
-.bench-screen-log {
-  height: 210px;
-  margin-top: 6px;
+.bench-console:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.bench-console-title {
+  padding: 6px 12px;
+  background: #2b2b2b;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.bench-console-screen {
+  height: 280px;
   padding: 10px 12px;
   overflow-y: auto;
-  background: var(--navy);
+  background: #0c0c0c;
   font-family: var(--font-mono);
   font-size: 13.5px;
+  font-variant-ligatures: none;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #dbe5ee;
+  color: #ccc;
+  cursor: text;
 }
-.bench-screen-log .is-cmd {
-  margin-top: 6px;
-  font-weight: 700;
+.bench-console-screen .is-cmd:not(:first-child),
+.bench-console-screen [role='log']:not(:empty) + form {
+  margin-top: 1.5em; /* an empty line before each prompt */
+}
+.bench-console-screen .is-cmd {
   color: #fff;
 }
-.bench-screen-log .is-why {
-  margin-top: 4px;
-  font-family: var(--font-sans);
-  font-size: 15px;
+.bench-console-screen .is-hint {
+  color: #a6a6a6;
+}
+.bench-console-screen .is-why {
   color: #ffd05a;
 }
-.bench-console form {
+.bench-console-screen form {
   display: flex;
+  color: #fff;
 }
-.bench-console input {
+.bench-console-screen input {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 0;
-  font-family: var(--font-mono);
-  font-size: 15px;
-}
-.bench-console button {
-  padding: 0 14px;
+  padding: 0;
   border: 0;
-  background: var(--navy);
-  color: var(--white);
-  cursor: pointer;
+  outline: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  caret-color: #fff;
+  caret-shape: underscore;
 }
 
 @media (max-width: 1180px) {
@@ -666,7 +704,7 @@
 }
 @media (pointer: coarse) {
   .bench-field input,
-  .bench-console input {
+  .bench-console-screen {
     font-size: 16px;
   }
 }

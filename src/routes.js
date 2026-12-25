@@ -9,6 +9,8 @@ export const ROUTES = {
   lab: (id) => `#/machine/${id}`,
   bench: '#/bench',
   task: (id) => `#/bench/${id}`,
+  rack: '#/rack',
+  rackTask: (id) => `#/rack/${id}`,
   subnet: '#/subnet',
   signup: '#/signup',
   login: '#/login',
@@ -21,7 +23,7 @@ export const ROUTES = {
 
 // One form at a time, next to the same picture.
 export const AUTH_PAGES = ['signup', 'login', 'forgot', 'reset']
-const PAGES = ['topics', 'topic', 'lesson', 'machine', 'bench', 'subnet', 'account', 'make', 'mine', ...AUTH_PAGES]
+const PAGES = ['topics', 'topic', 'lesson', 'machine', 'bench', 'rack', 'subnet', 'account', 'make', 'mine', ...AUTH_PAGES]
 
 // Addresses from before the redesign.
 const OLD = { courses: 'topics', practice: 'topics', playground: 'machine', lab: 'machine' }

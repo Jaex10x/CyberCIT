@@ -84,13 +84,15 @@ export function createPatchScene(canvas, cables, { font, logo }) {
   print.height = 3.5 * PX
   const g = print.getContext('2d')
   g.fillStyle = '#23292c'
-  g.font = `800 66px ${font}`
+  g.font = `900 66px ${font}`
+  g.letterSpacing = '-0.5px'
   g.fillText('Cyber', 2.2 * PX, 1.97 * PX)
   const cyberWidth = g.measureText('Cyber').width
   g.fillStyle = '#c8102e'
   g.fillText('CIT', 2.2 * PX + cyberWidth, 1.97 * PX)
   g.fillStyle = '#23292c'
-  g.drawImage(logo, 0.85 * PX, 1.04 * PX, 1.2 * PX, 1.46 * PX)
+  g.letterSpacing = '0px'
+  g.drawImage(logo, 0.85 * PX, 1.04 * PX, 1.2 * PX, 1.43 * PX)
   g.font = `700 32px ${font}`
   g.textAlign = 'center'
   cables.forEach((_, i) => g.fillText(i + 1, (portX(i) + 14.32) * PX, 60))

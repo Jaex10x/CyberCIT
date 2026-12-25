@@ -1,6 +1,6 @@
 # CyberCIT
 
-CyberCIT is a free website for learning networking and cybersecurity. It has lessons, a simulated Linux machine and a bench for building networks. Everything runs in the browser, and nobody needs an account. With one, progress is saved on every device, and people can make their own network exercises.
+CyberCIT is a free website for learning networking and cybersecurity. It has lessons, a simulated Linux machine, a bench for building networks and a 3D server rack. Everything runs in the browser, and nobody needs an account. With one, progress is saved on every device, and people can make their own network exercises.
 
 ## What is in it
 
@@ -12,6 +12,7 @@ CyberCIT is a free website for learning networking and cybersecurity. It has les
 | Lesson | `#/lesson/linux-1` | Notes, diagrams and quiz questions |
 | Linux machine | `#/machine`, `#/machine/linux-files` | A desktop with a terminal, a file manager and labs that check your work |
 | Network bench | `#/bench`, `#/bench/two-computers` | Connect devices with cables, set IP addresses, and ping |
+| Server rack | `#/rack`, `#/rack/rack-order` | Mount equipment in a rack, give it power, patch it, and ping |
 | Subnet drill | `#/subnet` | Endless subnetting exercises |
 | Sign up, log in, new password | `#/signup`, `#/login`, `#/forgot`, `#/reset/…` | An optional account with an email and a password |
 | Account | `#/account` | Progress in every topic, and the exercises someone made |
@@ -83,4 +84,5 @@ src/
 ### Add a lab
 
 - **Linux:** add an entry to `LAB_GUIDES` in `src/data/labs.js`, and its id to `labs` of the topic in `tracks.js`. The tests run the commands that the lab shows and expect every check to pass.
+- **Server rack:** add a task to `src/data/rackTasks.js`, and its solution to `tests/rack.test.js`.
 - **Network bench:** add a task to `src/data/benchTasks.js`, and its solution to `tests/bench.test.js`.
