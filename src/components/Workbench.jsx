@@ -1,7 +1,8 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import BenchCanvas from './BenchCanvas.jsx'
 import { freeSpot } from './benchSpace.js'
 import { packetOf } from './packet.js'
+import { runLine } from '../lib/net/console.js'
 import {
   KINDS, addDevice, addressProblem, deviceOf, isLinkUp, neededCable, removeDevice, runCommand, unplug, updateDevice, updatePort,
 } from '../lib/net/sim.js'
@@ -20,7 +21,7 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
   const [cableKind, setCableKind] = useState('straight')
   const [packet, setPacket] = useState(null)
   const [problem, setProblem] = useState('')
-  const { net, pings, consoles } = bench
+  const { net, consoles } = bench
 
   const update = (changes) => onChange({ ...bench, ...changes })
   const change = (next) => {
@@ -36,15 +37,9 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
   }
 
   const run = (deviceId, line) => {
-    const { out, ping } = runCommand(net, deviceId, line)
-    const prompt = { kind: 'cmd', text: line }
-    const why = ping && !ping.ok ? [{ kind: 'why', text: ping.why }] : []
-    const log = [...(consoles[deviceId] ?? []), prompt, ...out.map((text) => ({ kind: 'out', text })), ...why].slice(-200)
+    const { ping, ...changes } = runLine(bench, deviceId, line, () => runCommand(net, deviceId, line))
     setPacket(packetOf(net, ping))
-    update({
-      consoles: { ...consoles, [deviceId]: log },
-      pings: ping?.ok && ping.to ? [...new Set([...pings, `${deviceId}>${ping.to}`])] : pings,
-    })
+    update(changes)
   }
 
   const startOver = () => {
@@ -90,6 +85,7 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
             selected={selected}
             onSelect={setSelected}
             onProblem={setProblem}
+            onPlug={setPacket}
             packet={packet}
             label="Network bench. Choose a port, then another port, to connect them."
           />
@@ -121,6 +117,7 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
               <li>Click a device to set its address and use its command line.</li>
               <li>Click a cable to unplug it.</li>
               <li>A green light means the link works. A red one means it is the wrong type of cable.</li>
+              <li>Watch the data in the cable. In a cable of the wrong type it turns red at the far end and stops.</li>
             </ul>
           </>
         )}
@@ -140,7 +137,8 @@ function Field({ label, value, onChange, placeholder }) {
   )
 }
 
-function DeviceSettings({ device, log, onPort, onDevice, onRemove, onRun }) {
+// Also used by the server rack, where `onRemove` is left out.
+export function DeviceSettings({ device, log, onPort, onDevice, onRemove, onRun }) {
   const isHost = device.kind === 'pc' || device.kind === 'server'
   return (
     <>
@@ -159,8 +157,8 @@ function DeviceSettings({ device, log, onPort, onDevice, onRemove, onRun }) {
       )}
       {isHost && <Field label="Default gateway" value={device.gateway} placeholder="the router’s address" onChange={(gateway) => onDevice({ gateway })} />}
       {device.kind === 'router' && <Routes routes={device.routes} onChange={(routes) => onDevice({ routes })} />}
-      {device.kind !== 'switch' && <Console name={device.name} log={log} onRun={onRun} />}
-      <button type="button" className="text-button is-danger" onClick={onRemove}>Remove {device.name}</button>
+      {device.kind !== 'switch' && <Console device={device} log={log} onRun={onRun} />}
+      {onRemove && <button type="button" className="text-button is-danger" onClick={onRemove}>Remove {device.name}</button>}
     </>
   )
 }
@@ -184,26 +182,82 @@ function Routes({ routes, onChange }) {
   )
 }
 
-function Console({ name, log, onRun }) {
-  const [line, setLine] = useState('')
-  const id = useId()
+const COMPLETIONS = ['arp -a', 'cls', 'help', 'ipconfig', 'ping ', 'tracert ']
+
+// The command line of a device, like the Command Prompt of Windows: you type on the
+// screen itself, after the prompt.
+function Console({ device, log, onRun }) {
+  const [text, setText] = useState('')
+  const [recall, setRecall] = useState(null) // place in the history, or null
+  const screen = useRef(null)
+  const input = useRef(null)
+  const { name } = device
+  const prompt = device.kind === 'router' ? `${name}>` : 'C:\\>'
+  const history = log.filter((l) => l.kind === 'cmd' && l.text.trim()).map((l) => l.text)
+  const lines = log.slice(log.findLastIndex((l) => l.kind === 'clear') + 1)
+
+  useLayoutEffect(() => {
+    screen.current.scrollTop = screen.current.scrollHeight
+  }, [log])
+
+  const setLine = (value) => {
+    setText(value)
+    setRecall(null)
+  }
+
   const submit = (e) => {
     e.preventDefault()
-    if (!line.trim()) return
-    onRun(line)
+    onRun(text)
     setLine('')
   }
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const step = e.key === 'ArrowUp' ? -1 : 1
+      const i = Math.max(0, Math.min((recall ?? history.length) + step, history.length))
+      setRecall(i)
+      setText(history[i] ?? '')
+    } else if (e.key === 'Escape' && text) {
+      setLine('')
+    } else if (e.key === 'Tab' && !e.shiftKey && text) {
+      // On an empty line, Tab moves on as usual, so the keyboard is never stuck.
+      setLine(COMPLETIONS.find((command) => command.startsWith(text.toLowerCase())) ?? text)
+    } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+      onRun('cls')
+    } else return
+    e.preventDefault()
+  }
+
+  // A click anywhere on the screen goes to the command line, unless it selects text.
+  const onClick = () => {
+    if (!String(window.getSelection())) input.current.focus({ preventScroll: true })
+  }
+
   return (
-    <div className="bench-console">
-      <label htmlFor={id}>Command line</label>
-      <div className="bench-screen-log" role="log" aria-label={`${name} output`} ref={(el) => { if (el) el.scrollTop = el.scrollHeight }}>
-        {log.length === 0 && <p>Try: ping 192.168.1.20</p>}
-        {log.map((l, i) => <p key={i} className={`is-${l.kind}`}>{l.kind === 'cmd' ? `> ${l.text}` : l.text}</p>)}
+    <div className="bench-console" role="group" aria-label={`${name} command line`}>
+      <p className="bench-console-title">{name}: Command Prompt</p>
+      <div ref={screen} className="bench-console-screen" onClick={onClick}>
+        <div role="log" aria-label={`${name} output`}>
+          {log.length === 0 && <p className="is-hint">Type help to see the commands, or try: ping 192.168.1.20</p>}
+          {lines.map((l, i) => <p key={i} className={`is-${l.kind}`}>{l.kind === 'cmd' ? prompt + l.text : l.text}</p>)}
+        </div>
+        <form onSubmit={submit}>
+          <span>{prompt}</span>
+          <input
+            ref={input}
+            type="text"
+            aria-label={`${name} command`}
+            value={text}
+            onChange={(e) => setLine(e.target.value)}
+            onKeyDown={onKeyDown}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+          />
+        </form>
       </div>
-      <form onSubmit={submit}>
-        <input id={id} value={line} onChange={(e) => setLine(e.target.value)} placeholder="ping, ipconfig, tracert, arp -a" autoComplete="off" autoCapitalize="none" spellCheck={false} />
-        <button type="submit">Run</button>
-      </form>
     </div>
   )
 }

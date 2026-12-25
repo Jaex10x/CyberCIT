@@ -138,22 +138,23 @@ export const isLinkUp = (net, cable) => cable.kind === neededCable(net, cable)
 // ---- Moving packets --------------------------------------------------------------
 
 // Every interface a frame from this port can reach through cables and switches:
-// [{ device, port, cables: [{ id, from }] }].
-function segment(net, device, port) {
+// [{ device, port, cables: [{ id, from }] }]. With `anyCable`, cables of the wrong type
+// count too.
+function segment(net, device, port, anyCable = false) {
   const found = []
   const seen = new Set()
   const queue = [{ device, port, cables: [] }]
   while (queue.length > 0) {
     const here = queue.shift()
     const cable = cableAt(net, here.device, here.port)
-    if (!cable || seen.has(cable.id) || !isLinkUp(net, cable)) continue
+    if (!cable || seen.has(cable.id) || !(anyCable || isLinkUp(net, cable))) continue
     seen.add(cable.id)
     const near = cable.a.device === here.device && cable.a.port === here.port
     const far = near ? cable.b : cable.a
     const cables = [...here.cables, { id: cable.id, from: here.device }]
     const next = deviceOf(net, far.device)
     if (next.kind === 'switch') {
-      for (const p of KINDS.switch.ports) {
+      for (const p of Object.keys(next.ports)) {
         if (p !== far.port) queue.push({ device: next.id, port: p, cables })
       }
     } else {
@@ -161,6 +162,18 @@ function segment(net, device, port) {
     }
   }
   return found
+}
+
+// The cables towards an address up to the first one of the wrong type, which gets
+// `stop: true`. [] when no such cable is in the way.
+function wayToWrongCable(net, device, port, ip) {
+  const isWrong = ({ id }) => !isLinkUp(net, net.cables.find((c) => c.id === id))
+  const own = cableAt(net, device, port)
+  if (own && isWrong(own)) return [{ id: own.id, from: device, stop: true }]
+  const target = segment(net, device, port, true).find((n) =>
+    interfacesOf(deviceOf(net, n.device)).some((i) => i.port === n.port && i.ip === ip))
+  const wrong = target ? target.cables.findIndex(isWrong) : -1
+  return wrong < 0 ? [] : [...target.cables.slice(0, wrong), { ...target.cables[wrong], stop: true }]
 }
 
 // Which port a device sends to `dst` from, and to which address next.
@@ -229,6 +242,7 @@ function deliver(net, fromId, dst) {
       else if (!isLinkUp(net, cable)) {
         error = `The cable on ${device.name} is the wrong type for this connection. It needs a ${neededCable(net, cable) === 'crossover' ? 'crossover' : 'straight-through'} cable.`
       }
+      cables.push(...wayToWrongCable(net, device.id, step.via.port, step.next))
       return { ok: false, cables, hops, source, error, sent: i > 0 }
     }
     cables.push(...matches[0].cables)
@@ -238,14 +252,15 @@ function deliver(net, fromId, dst) {
   return { ok: false, cables, hops, source, sent: true, error: 'The packet went around in circles until it was dropped.' }
 }
 
-// → { ok, why, cables, to }. `cables` is the way there and back, for the animation.
+// → { ok, why, cables, to }. `cables` is the way there and back, for the animation:
+// [{ id, from, reply, stop }]. It ends at a cable with `stop` when that has the wrong type.
 export function ping(net, fromId, target) {
   const dst = parseIp(target)
   if (dst === null) return { ok: false, why: `“${target}” is not an IP address.`, cables: [], invalid: true }
   const there = deliver(net, fromId, dst)
   if (!there.ok) return { ok: false, why: there.error, cables: there.cables, sent: there.sent }
   const back = deliver(net, there.device.id, there.source)
-  const cables = [...there.cables, ...back.cables]
+  const cables = [...there.cables, ...back.cables.map((c) => ({ ...c, reply: true }))]
   if (!back.ok) {
     return { ok: false, sent: true, cables,
       why: `The ping reached ${there.device.name}, but the answer could not come back. ${back.error}` }
@@ -267,6 +282,7 @@ const HELP = [
   'ipconfig          show this device’s addresses',
   'tracert ADDRESS   show the routers on the way',
   'arp -a            show the neighbors on this network',
+  'cls               clear the screen',
 ]
 
 const macOf = (device, port) => {

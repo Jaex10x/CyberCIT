@@ -65,6 +65,7 @@ function MissingCable() {
           net={net}
           onChange={(next) => { setNet(next); setMessage(null) }}
           onProblem={setMessage}
+          onPlug={setPacket}
           width={narrow ? 600 : 1120}
           height={narrow ? 310 : 240}
           movable={false}

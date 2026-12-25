@@ -16,7 +16,6 @@ import {
 const COLORS = { straight: '#1f55d6', crossover: '#e2481c' }
 const INK = '#23292c'
 const DENSE = 5 // pixels per unit of what is printed on a device
-const CABLE_MS = 380 // a packet's time in one cable
 const DROP_MS = 260
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -79,7 +78,6 @@ export function createBenchScene(canvas, { width, height, font, mono }) {
     up: glow('#12b84e'),
     down: glow('#f03a2e'),
     chosen: glow('#1f55d6'),
-    packet: material('#efae08', { roughness: 0.35, emissive: '#efae08', emissiveIntensity: 0.35 }),
   }
 
   // A model is one mesh per material: far fewer things to draw than one mesh per part.
@@ -165,7 +163,6 @@ export function createBenchScene(canvas, { width, height, font, mono }) {
     put(M[kind], box(10, 9.6, 3, 1.4), 0, 0, 19.6)
   })]))
   const LED = new BoxGeometry(5.4, 3, 1.2)
-  const PACKET = box(17, 11, 13, 2)
 
   // ---- What is printed on a device ------------------------------------------------------
 
@@ -297,7 +294,7 @@ export function createBenchScene(canvas, { width, height, font, mono }) {
     const group = new Group()
     group.add(tube, ...ends.map((end) => plugAt(kind, end)))
     scene.add(group)
-    return { group, curve, tube }
+    return { group, tube }
   }
   function dropCable(c) {
     scene.remove(c.group)
@@ -360,11 +357,6 @@ export function createBenchScene(canvas, { width, height, font, mono }) {
   // ---- Drawing, only when something changed ------------------------------------------------
 
   let frame = 0
-  let ping = null // { cables, start }
-  const packet = new Mesh(PACKET, M.packet)
-  packet.castShadow = true
-  packet.visible = false
-  scene.add(packet)
 
   function draw(now) {
     frame = 0
@@ -375,20 +367,6 @@ export function createBenchScene(canvas, { width, height, font, mono }) {
       d.group.position.y = 60 * (1 - t) ** 3
       if (t === 1) d.drop = 0
       moving = true
-    }
-    if (ping) {
-      ping.start ??= now
-      const at = Math.max(0, now - ping.start) / CABLE_MS
-      const leg = ping.cables[Math.floor(at)]
-      const cable = leg && cables.get(leg.id)
-      packet.visible = Boolean(cable)
-      if (cable) {
-        const t = leg.reverse ? 1 - (at % 1) : at % 1
-        const [p, way] = [cable.curve.getPointAt(t), cable.curve.getTangentAt(t)]
-        packet.position.set(p.x, p.y + 7, p.z)
-        packet.rotation.y = -Math.atan2(way.z, way.x)
-        moving = true
-      } else ping = null
     }
     renderer.render(scene, camera)
     if (moving) invalidate()
@@ -406,11 +384,6 @@ export function createBenchScene(canvas, { width, height, font, mono }) {
       renderer.setSize(w, h, false)
       cancelAnimationFrame(frame)
       draw(performance.now()) // at once: a resized canvas is empty
-    },
-    send(cableList) {
-      if (still()) return
-      ping = { cables: cableList }
-      invalidate()
     },
     dispose() {
       cancelAnimationFrame(frame)
