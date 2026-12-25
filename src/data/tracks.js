@@ -1,9 +1,11 @@
 import { BENCH_TASKS } from './benchTasks.js'
 import { NETWORKING_LESSONS } from './networkingLessons.js'
+import { RACK_TASKS } from './rackTasks.js'
+import { ROUTES } from '../routes.js'
 
 // Every topic on the site. The four areas follow the four wire pairs in an Ethernet
 // cable, and `pair` picks the color. Lesson notes live in data/notes and load only
-// when a lesson is opened; labs are in labs.js and benchTasks.js.
+// when a lesson is opened; labs are in labs.js, benchTasks.js and rackTasks.js.
 
 export const AREAS = [
   { pair: 'blue', name: 'Foundations', text: 'How computers, networks and secrets work.' },
@@ -148,8 +150,12 @@ export const ALL_LESSONS = TRACKS.flatMap((t) => t.lessons)
 export const LESSON_BY_ID = Object.fromEntries(ALL_LESSONS.map((l) => [l.id, l]))
 export const areaOf = (t) => AREAS.find((a) => a.pair === t.pair)
 
-// The bench tasks all belong to networking.
-export const benchTasksOf = (trackId) => (trackId === 'networking' ? BENCH_TASKS : [])
+// The tasks on the network bench and the server rack all belong to networking.
+const HANDS_ON = [
+  ...BENCH_TASKS.map((t) => ({ id: t.id, title: t.title, text: t.brief, where: 'Network bench', href: ROUTES.task(t.id) })),
+  ...RACK_TASKS.map((t) => ({ id: t.id, title: t.title, text: t.brief, where: 'Server rack', href: ROUTES.rackTask(t.id) })),
+]
+export const handsOnOf = (trackId) => (trackId === 'networking' ? HANDS_ON : [])
 
 // Everything in a topic that can be finished.
-export const itemsOf = (t) => [...t.lessons.map((l) => l.id), ...t.labs, ...benchTasksOf(t.id).map((b) => b.id)]
+export const itemsOf = (t) => [...t.lessons.map((l) => l.id), ...t.labs, ...handsOnOf(t.id).map((b) => b.id)]

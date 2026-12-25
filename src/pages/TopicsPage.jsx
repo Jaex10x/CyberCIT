@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LAB_GUIDES } from '../data/labs.js'
-import { ALL_LESSONS, AREAS, TRACKS, benchTasksOf } from '../data/tracks.js'
+import { ALL_LESSONS, AREAS, TRACKS, handsOnOf } from '../data/tracks.js'
 import { clearProgress, useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
 
@@ -9,7 +9,7 @@ import { ROUTES } from '../routes.js'
 const itemsOf = (t) => [
   ...t.lessons.map((l) => ({ id: l.id, title: l.title, href: ROUTES.lesson(l.id), text: `${l.summary} ${l.keywords}` })),
   ...t.labs.map((id) => ({ id, title: LAB_GUIDES[id].title, href: ROUTES.lab(id), kind: 'Linux lab', text: LAB_GUIDES[id].summary })),
-  ...benchTasksOf(t.id).map((b) => ({ id: b.id, title: b.title, href: ROUTES.task(b.id), kind: 'Network lab', text: b.brief })),
+  ...handsOnOf(t.id).map((h) => ({ ...h, kind: 'Network lab' })),
 ]
 const INDEX = TRACKS.map((t) => ({ track: t, items: itemsOf(t) }))
 

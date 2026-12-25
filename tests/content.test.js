@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { BENCH_TASKS } from '../src/data/benchTasks.js'
 import { LAB_GUIDES } from '../src/data/labs.js'
+import { RACK_TASKS } from '../src/data/rackTasks.js'
 import { AREAS, TRACKS } from '../src/data/tracks.js'
 
 // Images are imported by the notes; Node only needs a name for them.
@@ -49,6 +50,6 @@ for (const track of TRACKS) {
 test('every lab is listed under its topic, and ids are unique', () => {
   const listed = TRACKS.flatMap((t) => t.labs)
   assert.deepEqual([...listed].sort(), Object.keys(LAB_GUIDES).sort())
-  const all = [...listed, ...BENCH_TASKS.map((t) => t.id), ...TRACKS.flatMap((t) => t.lessons.map((l) => l.id))]
+  const all = [...listed, ...BENCH_TASKS.map((t) => t.id), ...RACK_TASKS.map((t) => t.id), ...TRACKS.flatMap((t) => t.lessons.map((l) => l.id))]
   assert.equal(new Set(all).size, all.length)
 })

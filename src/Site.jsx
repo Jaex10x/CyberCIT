@@ -10,6 +10,7 @@ const load = {
   lesson: () => import('./pages/LessonPage.jsx'),
   machine: () => import('./pages/MachinePage.jsx'),
   bench: () => import('./pages/BenchPage.jsx'),
+  rack: () => import('./pages/RackPage.jsx'),
   subnet: () => import('./pages/SubnetPage.jsx'),
   auth: () => import('./pages/AuthPage.jsx'),
   account: () => import('./pages/AccountPage.jsx'),
@@ -22,11 +23,12 @@ const NAV = [
   { label: 'Topics', href: ROUTES.topics, pages: ['topics', 'topic', 'lesson'] },
   { label: 'Linux machine', href: ROUTES.machine, pages: ['machine'] },
   { label: 'Network bench', href: ROUTES.bench, pages: ['bench', 'make', 'mine'] },
+  { label: 'Server rack', href: ROUTES.rack, pages: ['rack'] },
   { label: 'Subnet drill', href: ROUTES.subnet, pages: ['subnet'] },
 ]
 
 // Pages that fill the window, so they have no footer.
-const NO_FOOTER = ['bench', 'make', 'mine', ...AUTH_PAGES]
+const NO_FOOTER = ['bench', 'rack', 'make', 'mine', ...AUTH_PAGES]
 
 // Where to go after logging in: the page someone came from.
 let lastPage = ROUTES.home
