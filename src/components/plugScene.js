@@ -80,8 +80,9 @@ export function createPlugScene(canvas, { font, logo, band = false, still = fals
   add(new PlaneGeometry(160, 100), new ShadowMaterial({ opacity: 0.24 }), 0, 0, -2.4).castShadow = false
   add(new RoundedBoxGeometry(26, 6.4, 2.4, 6, 0.34), material('#f3f4f1', { roughness: 0.4 }), 8.6, 0.35, -1.2)
   sheet(12, 3, 9.6, 0.4, 0.012).draw((g) => {
-    g.drawImage(logo, 0, 0.35, 1.75, 2.1)
-    g.font = `800 1.5px ${font}`
+    g.drawImage(logo, 0, 0.35, 1.75, 2.09)
+    g.font = `900 1.5px ${font}`
+    g.letterSpacing = '-0.012px'
     g.fillText('Cyber', 2.1, 1.92)
     const width = g.measureText('Cyber').width
     g.fillStyle = '#c8102e'

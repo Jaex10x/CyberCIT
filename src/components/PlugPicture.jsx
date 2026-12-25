@@ -18,13 +18,13 @@ const mayMove = () =>
   !/2g|3g/.test(navigator.connection?.effectiveType ?? '')
 
 async function loadScene() {
-  const logo = new Image(724, 864)
+  const logo = new Image(880, 1050)
   logo.src = logoUrl
   const font = "'Red Hat Display Variable'"
   const [{ createPlugScene }] = await Promise.all([
     import('./plugScene.js'),
     logo.decode(),
-    document.fonts.load(`800 40px ${font}`),
+    document.fonts.load(`900 40px ${font}`),
   ])
   return (canvas) => createPlugScene(canvas, { font, logo })
 }

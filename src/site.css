@@ -164,8 +164,8 @@ li.has-light.is-done::before {
   gap: 9px;
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-weight: 900;
+  letter-spacing: -0.008em;
 }
 .logo-cit {
   color: var(--logo-red);
