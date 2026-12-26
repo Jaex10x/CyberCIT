@@ -546,6 +546,44 @@ body:has(.header.is-auth) {
 .is-wrong {
   color: var(--danger);
 }
+.breakdown {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--steel-dark);
+}
+.breakdown h2 {
+  font-size: 21px;
+  outline: none;
+}
+.breakdown canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.breakdown h3 {
+  font-size: 18px;
+}
+.breakdown-step {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 11em;
+  font-size: 16px;
+}
+.breakdown-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 15.5px;
+}
+.breakdown-nav .button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 
 @media (max-width: 1000px) {
   .area {
