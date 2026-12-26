@@ -25,3 +25,7 @@ dist-ssr
 
 # Secrets
 .env
+
+# Local data and Python
+db.sqlite3
+venv/
