@@ -102,7 +102,17 @@
 }
 .ls-practice-side .drill {
   gap: 8px;
+  max-height: calc(100svh - var(--header-h) - 48px);
   padding: 22px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ls-practice-side .breakdown-nav {
+  gap: 8px 6px;
+  font-size: 15px;
+}
+.ls-practice-side .breakdown-nav .button {
+  padding: 7px 9px;
 }
 .ls-practice-side .drill-problem {
   font-size: 25px;
@@ -120,6 +130,9 @@
     grid-column: 2;
     grid-row: 3;
     position: static;
+  }
+  .ls-practice-side .drill {
+    max-height: none;
   }
 }
 @media (max-width: 860px) {
