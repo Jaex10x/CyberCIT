@@ -140,6 +140,11 @@ li.has-light::before {
 li.has-light.is-done::before {
   background: var(--light);
 }
+/* A lesson that was read: only an outline, because reading does not count as finished. */
+li.has-light.is-read::before {
+  border: 2px solid var(--light);
+  background: none;
+}
 
 /* Header */
 .header {
@@ -401,6 +406,13 @@ body:has(.header.is-auth) {
 .topic-body h2 {
   margin-bottom: 20px;
   font-size: 27px;
+}
+.topic-body h2:has(+ .labs-count) {
+  margin-bottom: 4px;
+}
+.labs-count {
+  margin-bottom: 12px;
+  color: var(--text-muted);
 }
 /* The lessons hang on the cable of their area. It is solid as far as you have read. */
 .wire {

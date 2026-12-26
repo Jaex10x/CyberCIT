@@ -157,5 +157,11 @@ const HANDS_ON = [
 ]
 export const handsOnOf = (trackId) => (trackId === 'networking' ? HANDS_ON : [])
 
-// Everything in a topic that can be finished.
-export const itemsOf = (t) => [...t.lessons.map((l) => l.id), ...t.labs, ...handsOnOf(t.id).map((b) => b.id)]
+// What counts as progress: only labs, because they check the work. Reading a lesson is a
+// bookmark. The order is the one of the topic page.
+export const labIdsOf = (t) => [...handsOnOf(t.id).map((b) => b.id), ...t.labs]
+export function labCount(done, tracks = TRACKS) {
+  const ids = tracks.flatMap(labIdsOf)
+  return { all: ids.length, finished: ids.filter((id) => done.has(id)).length }
+}
+export const nextLabId = (t, done) => labIdsOf(t).find((id) => !done.has(id)) ?? null

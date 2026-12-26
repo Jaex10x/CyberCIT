@@ -54,6 +54,10 @@
   text-align: right;
   color: var(--text-muted);
 }
+/* A topic without labs has no cable. */
+.runs li > .runs-none {
+  grid-column: 2 / -1;
+}
 .run {
   height: 11px;
   border-radius: 6px;

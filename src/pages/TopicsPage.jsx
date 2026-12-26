@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { LAB_GUIDES } from '../data/labs.js'
-import { ALL_LESSONS, AREAS, TRACKS, handsOnOf } from '../data/tracks.js'
+import { AREAS, TRACKS, handsOnOf, labCount } from '../data/tracks.js'
 import { clearProgress, useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
 
 // Every lesson and lab on one page, with a search.
 
 const itemsOf = (t) => [
-  ...t.lessons.map((l) => ({ id: l.id, title: l.title, href: ROUTES.lesson(l.id), text: `${l.summary} ${l.keywords}` })),
+  ...t.lessons.map((l) => ({ id: l.id, title: l.title, href: ROUTES.lesson(l.id), isLesson: true, text: `${l.summary} ${l.keywords}` })),
   ...t.labs.map((id) => ({ id, title: LAB_GUIDES[id].title, href: ROUTES.lab(id), kind: 'Linux lab', text: LAB_GUIDES[id].summary })),
   ...handsOnOf(t.id).map((h) => ({ ...h, kind: 'Network lab' })),
 ]
@@ -24,7 +24,7 @@ export default function TopicsPage() {
     items: items.filter((i) => words.every((w) => `${track.name} ${i.title} ${i.text}`.toLowerCase().includes(w))),
   })).filter((g) => g.items.length > 0)
   const total = found.reduce((n, g) => n + g.items.length, 0)
-  const read = ALL_LESSONS.filter((l) => done.has(l.id)).length
+  const labs = labCount(done)
 
   return (
     <div className="wrap page">
@@ -35,7 +35,7 @@ export default function TopicsPage() {
           <label htmlFor="search">Search lessons and labs</label>
           <input id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="firewall, phishing, subnet" autoComplete="off" />
           <p role="status">
-            {query ? (total === 0 ? 'Nothing found. Try a shorter word.' : `${total} found`) : `${read} of ${ALL_LESSONS.length} lessons read`}
+            {query ? (total === 0 ? 'Nothing found. Try a shorter word.' : `${total} found`) : `${labs.finished} of ${labs.all} labs finished`}
           </p>
         </div>
       </div>
@@ -55,11 +55,11 @@ export default function TopicsPage() {
                   <h3><a href={ROUTES.topic(track.id)}>{track.name}</a></h3>
                   <ul>
                     {items.map((i) => (
-                      <li key={i.id} className={`has-light${done.has(i.id) ? ' is-done' : ''}`}>
+                      <li key={i.id} className={`has-light${done.has(i.id) ? (i.isLesson ? ' is-read' : ' is-done') : ''}`}>
                         <span>
                           <a href={i.href}>{i.title}</a>
                           {i.kind && <span className="kind">{i.kind}</span>}
-                          {done.has(i.id) && <span className="sh-sr-only"> (finished)</span>}
+                          {done.has(i.id) && <span className="sh-sr-only"> ({i.isLesson ? 'read' : 'finished'})</span>}
                         </span>
                       </li>
                     ))}
@@ -75,7 +75,7 @@ export default function TopicsPage() {
         <p className="forget">
           {asking ? (
             <>
-              Forget everything you finished?{' '}
+              Forget everything you read and finished?{' '}
               <button type="button" className="text-button" onClick={() => { clearProgress(); setAsking(false) }}>Forget it</button>{' '}
               <button type="button" className="text-button" onClick={() => setAsking(false)}>Keep it</button>
             </>
