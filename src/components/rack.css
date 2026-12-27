@@ -155,9 +155,10 @@
   gap: 8px;
 }
 .rack-offices button {
-  padding: 5px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  padding: 7px 13px;
+  border: 1px solid var(--steel-dark);
+  border-radius: var(--radius);
+  font-weight: 600;
   background: var(--white);
   cursor: pointer;
 }

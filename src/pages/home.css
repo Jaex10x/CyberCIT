@@ -74,9 +74,23 @@
 .home-more > p {
   max-width: 26rem;
 }
-.home-more .link-list {
+.home-more ul {
+  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px 32px;
+  gap: 12px;
+}
+.home-more li a {
+  display: block;
+  height: 100%;
+  padding: 15px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--lift);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.home-more li a:hover {
+  box-shadow: 0 0 0 1.5px var(--blue), var(--lift);
 }
 
 /* The picture runs off the left edge of the page. */

@@ -118,7 +118,8 @@ h1 + .auth-say {
   font-size: 16px;
 }
 .auth-problem {
-  padding: 12px 14px;
+  padding: 12px 14px 12px 18px;
+  border-radius: var(--radius-sm);
   background: var(--white);
   box-shadow: inset 5px 0 0 var(--danger);
 }

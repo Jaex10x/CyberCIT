@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AREAS, TRACKS, itemsOf } from '../data/tracks.js'
+import { AREAS, TRACKS, labCount } from '../data/tracks.js'
 import { useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
 import emptySwitch from '../assets/home/switch-empty.webp'
@@ -107,9 +107,7 @@ function Topics() {
 }
 
 function TopicCount({ topic, done }) {
-  const all = itemsOf(topic)
-  const finished = all.filter((id) => done.has(id)).length
-  const labs = all.length - topic.lessons.length
-  if (finished > 0) return <span>{finished} of {all.length} done</span>
+  const { all: labs, finished } = labCount(done, [topic])
+  if (finished > 0) return <span>{finished} of {labs} {labs === 1 ? 'lab' : 'labs'} done</span>
   return <span>{topic.lessons.length} lessons{labs > 0 && `, ${labs} ${labs === 1 ? 'lab' : 'labs'}`}</span>
 }

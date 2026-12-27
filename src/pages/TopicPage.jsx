@@ -1,8 +1,9 @@
 import { Missing } from '../Site.jsx'
 import { LAB_GUIDES } from '../data/labs.js'
-import { TRACK_BY_ID, TRACKS, areaOf, handsOnOf } from '../data/tracks.js'
+import { TRACK_BY_ID, TRACKS, areaOf, handsOnOf, labCount, nextLabId } from '../data/tracks.js'
 import { useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
+import { TOPIC_PICTURES } from '../data/topicPictures.js'
 
 // One topic: its lessons in order along a cable, then its labs.
 export default function TopicPage({ id }) {
@@ -14,21 +15,26 @@ export default function TopicPage({ id }) {
     ...handsOnOf(id),
     ...topic.labs.map((l) => ({ id: l, title: LAB_GUIDES[l].title, text: LAB_GUIDES[l].summary, where: 'Linux machine', href: ROUTES.lab(l) })),
   ]
+  const { finished } = labCount(done, [topic])
   const next = topic.lessons.find((l) => !done.has(l.id))
+  const nextLab = labs.find((l) => l.id === nextLabId(topic, done))
   const others = TRACKS.filter((t) => t.pair === topic.pair && t !== topic)
 
   return (
-    <div className={`wrap page is-${topic.pair}`}>
+    <div className={`wrap page topic is-${topic.pair}`}>
       <title>{`${topic.name} | CyberCIT`}</title>
       <header className="topic-head">
-        <h1>{topic.name}</h1>
+        <img src={TOPIC_PICTURES[id]} width="1200" height="900" alt="" />
         <div>
+          <h1>{topic.name}</h1>
           <p className="lead">{topic.description}</p>
           <div className="topic-start">
             {next ? (
               <a className="button" href={ROUTES.lesson(next.id)}>
                 {next.number === 1 ? 'Start the first lesson' : `Continue with lesson ${next.number}`}
               </a>
+            ) : nextLab ? (
+              <a className="button" href={nextLab.href}>Practice: {nextLab.title}</a>
             ) : (
               <p className="all-read">You have read every lesson here.</p>
             )}
@@ -56,6 +62,7 @@ export default function TopicPage({ id }) {
           {labs.length > 0 && (
             <section aria-labelledby="labs">
               <h2 id="labs">Practice</h2>
+              <p className="labs-count">{finished} of {labs.length} {labs.length === 1 ? 'lab' : 'labs'} finished</p>
               <ul className="labs">
                 {labs.map((l) => (
                   <li key={l.id} className={`has-light${done.has(l.id) ? ' is-done' : ''}`}>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import PlugPicture from '../components/PlugPicture.jsx'
+import { ALL_LESSONS, labCount } from '../data/tracks.js'
 import { askForReset, logIn, resetPassword, signUp, useAccount } from '../lib/account.js'
 import { useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
@@ -165,7 +166,9 @@ export default function AuthPage({ page, id, back }) {
 }
 
 function FormHead({ page }) {
-  const finished = useDone().size
+  const done = useDone()
+  const { finished } = labCount(done)
+  const hasRead = ALL_LESSONS.some((l) => done.has(l.id))
   const [title, text] = {
     signup: ['Keep what you finish.', 'A free account saves your progress on every device, and the exercises you make yourself.'],
     login: ['Plug back in.', 'Your lessons, labs and exercises are where you left them.'],
@@ -176,10 +179,13 @@ function FormHead({ page }) {
     <div>
       <h1>{title}</h1>
       <p className="auth-say">{text}</p>
-      {finished > 0 && (page === 'signup' || page === 'login') && (
+      {(finished > 0 || hasRead) && (page === 'signup' || page === 'login') && (
         <p className="auth-finished light is-done">
-          {finished === 1 ? 'The one thing you finished' : `The ${finished} things you finished`} in this browser{' '}
-          {finished === 1 ? 'comes' : 'come'} with you.
+          {finished === 0
+            ? 'Your place in the lessons comes with you.'
+            : finished === 1
+              ? 'The one lab you finished in this browser comes with you.'
+              : `The ${finished} labs you finished in this browser come with you.`}
         </p>
       )}
     </div>

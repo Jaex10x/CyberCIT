@@ -158,9 +158,9 @@
 }
 .ls-code pre {
   margin: 0;
-  padding: 16px 18px;
+  padding: 20px 22px;
   overflow-x: auto;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--navy);
   font-family: var(--font-mono);
   font-size: 15.5px;
@@ -175,7 +175,15 @@
 
 .ls-quiz {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
+  overflow-wrap: anywhere; /* long paths on a phone */
+}
+.ls-quiz > li {
+  padding: 22px 24px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--lift);
 }
 .ls-quiz fieldset {
   min-width: 0;
@@ -185,7 +193,7 @@
 }
 .ls-quiz legend {
   padding: 0;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
   font-size: 18px;
   font-weight: 650;
 }
@@ -194,12 +202,13 @@
   display: flex;
   gap: 12px;
   align-items: baseline;
-  padding: 10px 14px;
-  border: 1px solid var(--border-strong);
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .ls-quiz label + label {
-  border-top: 0;
+  margin-top: 8px;
 }
 .ls-quiz label:hover {
   background: var(--slate);
@@ -215,7 +224,7 @@
 }
 .ls-quiz [role='status'] {
   min-height: 1.6em;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .ls-foot {
@@ -362,8 +371,8 @@ ol.ls-list {
 }
 .ls-callout {
   margin: 18px 0;
-  padding: 16px 20px;
-  border-radius: var(--radius);
+  padding: 18px 22px;
+  border-radius: var(--radius-lg);
   background: var(--steel);
   font-size: 17px;
   line-height: 1.65;
@@ -513,9 +522,9 @@ ol.ls-list {
 }
 .ls-card {
   padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   background: var(--white);
+  box-shadow: var(--lift);
 }
 .ls-card-title {
   margin: 0 0 8px;
@@ -546,8 +555,11 @@ ol.ls-list {
 
 /* Table */
 .ls-table-wrap {
+  padding: 8px 20px 6px;
   overflow-x: auto;
-  border-top: 2px solid var(--navy);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--lift);
 }
 .ls-table {
   width: 100%;

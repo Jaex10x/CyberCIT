@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect, useRef, useSyncExternalStore } from 'react'
+import { Component, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { startAccount, useAccount } from './lib/account.js'
 import { AUTH_PAGES, ROUTES, parseHash } from './routes.js'
 import Home from './pages/Home.jsx'
@@ -92,8 +92,18 @@ export default function Site() {
 }
 
 function Header({ page }) {
+  const [open, setOpen] = useState(false) // the menu on a phone
+  const button = useRef(null)
+  const onKeyDown = (e) => {
+    if (e.key !== 'Escape' || !open) return
+    setOpen(false)
+    button.current.focus()
+  }
   return (
-    <header className={`header${page === 'home' ? ' is-home' : ''}${AUTH_PAGES.includes(page) ? ' is-auth' : ''}`}>
+    <header
+      className={`header${page === 'home' ? ' is-home' : ''}${AUTH_PAGES.includes(page) ? ' is-auth' : ''}`}
+      onKeyDown={onKeyDown}
+    >
       <div className="wrap header-row">
         <a className="logo" href={ROUTES.home} aria-label="CyberCIT home">
           <LogoMark />
@@ -105,7 +115,17 @@ function Header({ page }) {
           <a className="link header-skip" href={lastPage}>Continue without an account</a>
         ) : (
           <>
-            <nav className="nav" aria-label="Main">
+            <button
+              type="button"
+              className="menu-button"
+              ref={button}
+              aria-expanded={open}
+              aria-controls="menu"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? 'Close' : 'Menu'}
+            </button>
+            <nav id="menu" className={`nav${open ? ' is-open' : ''}`} aria-label="Main" onClick={() => setOpen(false)}>
               {NAV.map((n) => (
                 <a key={n.href} href={n.href} aria-current={n.pages.includes(page) ? 'page' : undefined}>
                   {n.label}
@@ -152,6 +172,15 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="wrap footer-row">
+        <a className="logo" href={ROUTES.home} aria-label="CyberCIT home">
+          <LogoMark />
+          <span>
+            Cyber<span className="logo-cit">CIT</span>
+          </span>
+        </a>
+        <nav className="footer-nav" aria-label="Footer">
+          {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+        </nav>
         <p>
           CyberCIT is free, with or without an account. Without one, what you finish is saved only
           in this browser.

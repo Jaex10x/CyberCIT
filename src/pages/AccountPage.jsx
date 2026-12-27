@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AccountNeeded } from '../components/AccountNeeded.jsx'
 import NetThumb from '../components/NetThumb.jsx'
 import '../components/bench.css'
-import { TRACKS, itemsOf } from '../data/tracks.js'
+import { TRACKS, labCount } from '../data/tracks.js'
 import { logOut, useAccount } from '../lib/account.js'
 import { deleteExercise, loadExercises, useExercises } from '../lib/exercises.js'
 import { useDone } from '../lib/progress.js'
@@ -49,31 +49,33 @@ export default function AccountPage() {
   )
 }
 
-// One cable per topic, as long as what is finished.
+// One cable per topic, as long as the labs that are finished.
 function Progress() {
   const done = useDone()
-  const topics = TRACKS.map((t) => {
-    const all = itemsOf(t)
-    return { topic: t, all: all.length, finished: all.filter((id) => done.has(id)).length }
-  })
-  const total = topics.reduce((n, t) => n + t.all, 0)
-  const finished = topics.reduce((n, t) => n + t.finished, 0)
+  const topics = TRACKS.map((t) => ({ topic: t, ...labCount(done, [t]) }))
+  const { all: total, finished } = labCount(done)
   return (
     <section aria-labelledby="progress">
       <h2 id="progress">Your progress</h2>
       <p>
         {finished === 0
-          ? 'Nothing finished yet. Each lesson and lab you finish makes a cable longer.'
-          : `${finished} of ${total} lessons and labs finished.`}
+          ? 'No labs finished yet. Each lab you finish makes a cable longer.'
+          : `${finished} of ${total} labs finished.`}
       </p>
       <ul className="runs">
         {topics.map(({ topic, all, finished: n }) => (
           <li key={topic.id} className={`is-${topic.pair}`}>
             <a href={ROUTES.topic(topic.id)}>{topic.name}</a>
-            <span className="run" aria-hidden="true">
-              {n > 0 && <span className={n === all ? 'is-full' : undefined} style={{ width: `${(n / all) * 100}%` }} />}
-            </span>
-            <span>{n} of {all}</span>
+            {all > 0 ? (
+              <>
+                <span className="run" aria-hidden="true">
+                  {n > 0 && <span className={n === all ? 'is-full' : undefined} style={{ width: `${(n / all) * 100}%` }} />}
+                </span>
+                <span>{n} of {all}</span>
+              </>
+            ) : (
+              <span className="runs-none">Reading only</span>
+            )}
           </li>
         ))}
       </ul>
