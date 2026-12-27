@@ -3,6 +3,7 @@ import { LAB_GUIDES } from '../data/labs.js'
 import { TRACK_BY_ID, TRACKS, areaOf, handsOnOf, labCount, nextLabId } from '../data/tracks.js'
 import { useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
+import { TOPIC_PICTURES } from '../data/topicPictures.js'
 
 // One topic: its lessons in order along a cable, then its labs.
 export default function TopicPage({ id }) {
@@ -20,11 +21,12 @@ export default function TopicPage({ id }) {
   const others = TRACKS.filter((t) => t.pair === topic.pair && t !== topic)
 
   return (
-    <div className={`wrap page is-${topic.pair}`}>
+    <div className={`wrap page topic is-${topic.pair}`}>
       <title>{`${topic.name} | CyberCIT`}</title>
       <header className="topic-head">
-        <h1>{topic.name}</h1>
+        <img src={TOPIC_PICTURES[id]} width="1200" height="900" alt="" />
         <div>
+          <h1>{topic.name}</h1>
           <p className="lead">{topic.description}</p>
           <div className="topic-start">
             {next ? (

@@ -62,6 +62,7 @@ src/
 ├── index.css, site.css   Colors, type, and the styles of the reading pages
 ├── pages/                One file for each page
 ├── components/           Bench drawing, terminal, desktop, file manager, icons
+├── assets/topics/        The 3D picture of each topic
 ├── data/
 │   ├── tracks.js         The topics and their lessons
 │   ├── notes/            The text of the lessons

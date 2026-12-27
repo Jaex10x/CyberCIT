@@ -81,7 +81,7 @@ function MissingCable() {
         <p>
           On the network bench you choose the cables, set the addresses, and find out why a ping fails.
         </p>
-        <ul className="link-list">
+        <ul>
           {BENCH_TASKS.map((t) => (
             <li key={t.id}><a href={ROUTES.task(t.id)}>{t.title}</a></li>
           ))}
