@@ -1,0 +1,269 @@
+/* The terminal window of the network bench and the server rack. Its colors, fonts and
+   buttons are those of the Windows Terminal. Class names start with wt-. */
+.wt {
+  position: fixed;
+  z-index: 200; /* over the site header */
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: #0c0c0c;
+  box-shadow: 0 0 0 1px #3d3d3d, 0 24px 60px -8px rgb(0 0 0 / 0.55);
+  color-scheme: dark; /* dark scrollbar */
+  animation: wt-open 0.14s ease-out;
+}
+.wt[hidden],
+.wt-screen[hidden] {
+  display: none;
+}
+.wt:focus-within {
+  box-shadow: 0 0 0 1px #6b6b6b, 0 24px 60px -8px rgb(0 0 0 / 0.65);
+}
+.wt.is-full {
+  border-radius: 0;
+}
+@keyframes wt-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.wt-titlebar {
+  flex: none;
+  display: flex;
+  height: 40px;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  overflow: hidden;
+  background: #202020;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', var(--font-sans);
+  font-size: 13px;
+  color: #fff;
+  user-select: none;
+  touch-action: none;
+}
+.wt button {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+.wt button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.wt-tabs {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  padding-left: 8px;
+}
+.wt-tab {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  border-radius: 8px 8px 0 0;
+  color: #d0d0d0;
+}
+.wt-tab:hover {
+  background: #2d2d2d;
+}
+.wt-tab.is-active {
+  background: #0c0c0c;
+  color: #fff;
+}
+.wt-tab-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 10px;
+  text-align: left;
+}
+.wt-tab-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 15px;
+  border: 1px solid #8a8a8a;
+  border-radius: 3px;
+  background: #000;
+  color: #fff;
+}
+.wt-tab-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  margin-right: 4px;
+  padding: 0;
+  border-radius: 4px;
+}
+.wt-tab-close svg {
+  width: 8px;
+  height: 8px;
+}
+.wt-tab-close:hover {
+  background: #454545;
+}
+.wt-controls {
+  flex: none;
+  display: flex;
+  margin-left: auto;
+  padding-left: 24px; /* always some title bar left to drag */
+}
+.wt-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 100%;
+  padding: 0;
+}
+.wt-controls button:hover {
+  background: #383838;
+}
+.wt-controls .is-close:hover {
+  background: #c42b1c;
+}
+
+.wt-screen {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  overflow-y: auto;
+  font-family: 'Cascadia Mono', Consolas, var(--font-mono);
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-ligatures: none;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #ccc;
+  cursor: text;
+}
+.wt-screen .is-cmd:not(:first-child),
+.wt-screen [role='log']:not(:empty) + form {
+  margin-top: 1.3em; /* an empty line before each prompt */
+}
+.wt-screen .is-hint {
+  color: #a6a6a6;
+}
+.wt-screen .is-why {
+  color: #ffd05a;
+}
+.wt-screen form {
+  display: flex;
+}
+.wt-screen input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  caret-color: #fff;
+  caret-shape: underscore;
+}
+
+/* The edges to resize the window by. */
+.wt-edge {
+  position: absolute;
+  touch-action: none;
+}
+.wt-edge.is-n,
+.wt-edge.is-s {
+  left: 0;
+  right: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+.wt-edge.is-e,
+.wt-edge.is-w {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+.wt-edge.is-ne,
+.wt-edge.is-se,
+.wt-edge.is-sw,
+.wt-edge.is-nw {
+  width: 14px;
+  height: 14px;
+}
+.wt-edge.is-ne,
+.wt-edge.is-sw {
+  cursor: nesw-resize;
+}
+.wt-edge.is-nw,
+.wt-edge.is-se {
+  cursor: nwse-resize;
+}
+/* Mostly outside the window, so that they do not cover its buttons and scrollbar. */
+.wt-edge.is-n,
+.wt-edge.is-ne,
+.wt-edge.is-nw {
+  top: -6px;
+}
+.wt-edge.is-s,
+.wt-edge.is-se,
+.wt-edge.is-sw {
+  bottom: -6px;
+}
+.wt-edge.is-e,
+.wt-edge.is-ne,
+.wt-edge.is-se {
+  right: -6px;
+}
+.wt-edge.is-w,
+.wt-edge.is-nw,
+.wt-edge.is-sw {
+  left: -6px;
+}
+
+/* The minimized window. */
+.wt-taskbar {
+  position: fixed;
+  z-index: 200;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border: 0;
+  border-bottom: 3px solid #60cdff;
+  border-radius: var(--radius-sm);
+  background: #202020;
+  box-shadow: 0 8px 24px -6px rgb(0 0 0 / 0.5);
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', var(--font-sans);
+  font-size: 14px;
+  color: #fff;
+  cursor: pointer;
+}
+.wt-taskbar:hover {
+  background: #333;
+}
+
+@media (pointer: coarse) {
+  .wt-screen {
+    font-size: 16px; /* a phone zooms in on smaller fields */
+  }
+}

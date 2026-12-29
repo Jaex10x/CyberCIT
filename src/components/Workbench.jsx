@@ -1,11 +1,14 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import BenchCanvas from './BenchCanvas.jsx'
 import { freeSpot } from './benchSpace.js'
+import Icon from './Icon.jsx'
 import { packetOf } from './packet.js'
+import TerminalWindow from './TerminalWindow.jsx'
 import { runLine } from '../lib/net/console.js'
 import {
   KINDS, addDevice, addressProblem, deviceOf, isLinkUp, neededCable, removeDevice, runCommand, unplug, updateDevice, updatePort,
 } from '../lib/net/sim.js'
+import { NO_TERMINALS, closeTab, openTab } from '../lib/terminals.js'
 
 // The bench itself: tools, drawing, and the settings of what is selected. The free
 // bench, the tasks and the exercise maker each put their own panel on the left.
@@ -21,6 +24,8 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
   const [cableKind, setCableKind] = useState('straight')
   const [packet, setPacket] = useState(null)
   const [problem, setProblem] = useState('')
+  const [terminals, setTerminals] = useState(NO_TERMINALS)
+  const terminalButton = useRef(null)
   const { net, consoles } = bench
 
   const update = (changes) => onChange({ ...bench, ...changes })
@@ -46,6 +51,7 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
     setSelected(null)
     setPacket(null)
     setProblem('')
+    setTerminals(NO_TERMINALS)
     onReset()
   }
 
@@ -101,11 +107,15 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
           <DeviceSettings
             key={device.id}
             device={device}
-            log={consoles[device.id] ?? []}
             onPort={(port, changes) => change(updatePort(net, device.id, port, changes))}
             onDevice={(changes) => change(updateDevice(net, device.id, changes))}
-            onRemove={() => { setSelected(null); change(removeDevice(net, device.id)) }}
-            onRun={(line) => run(device.id, line)}
+            onRemove={() => {
+              setSelected(null)
+              setTerminals((t) => closeTab(t, device.id))
+              change(removeDevice(net, device.id))
+            }}
+            terminalButton={terminalButton}
+            onTerminal={() => setTerminals((t) => openTab(t, device.id))}
           />
         )}
         {cable && <CableSettings net={net} cable={cable} onUnplug={() => { setSelected(null); change(unplug(net, cable.id)) }} />}
@@ -114,7 +124,7 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
             <h2>How it works</h2>
             <ul className="bench-help">
               <li>Drag from one port to another to plug in a cable. Or click one port, then the other.</li>
-              <li>Click a device to set its address and use its command line.</li>
+              <li>Click a device to set its address and open its Command Prompt.</li>
               <li>Click a cable to unplug it.</li>
               <li>A green light means the link works. A red one means it is the wrong type of cable.</li>
               <li>Watch the data in the cable. In a cable of the wrong type it turns red at the far end and stops.</li>
@@ -123,6 +133,14 @@ export default function Workbench({ bench, onChange, resetLabel, onReset, empty,
         )}
       </aside>
       {benchFirst && children}
+      <TerminalWindow
+        terminals={terminals}
+        onTerminals={setTerminals}
+        devices={net.devices}
+        consoles={consoles}
+        onRun={run}
+        opener={terminalButton}
+      />
     </div>
   )
 }
@@ -138,7 +156,7 @@ function Field({ label, value, onChange, placeholder }) {
 }
 
 // Also used by the server rack, where `onRemove` is left out.
-export function DeviceSettings({ device, log, onPort, onDevice, onRemove, onRun }) {
+export function DeviceSettings({ device, onPort, onDevice, onRemove, terminalButton, onTerminal }) {
   const isHost = device.kind === 'pc' || device.kind === 'server'
   return (
     <>
@@ -157,7 +175,12 @@ export function DeviceSettings({ device, log, onPort, onDevice, onRemove, onRun 
       )}
       {isHost && <Field label="Default gateway" value={device.gateway} placeholder="the router’s address" onChange={(gateway) => onDevice({ gateway })} />}
       {device.kind === 'router' && <Routes routes={device.routes} onChange={(routes) => onDevice({ routes })} />}
-      {device.kind !== 'switch' && <Console device={device} log={log} onRun={onRun} />}
+      {device.kind !== 'switch' && (
+        <button ref={terminalButton} type="button" className="button is-small bench-terminal" onClick={onTerminal}>
+          <Icon name="terminal" size={18} />
+          Open Command Prompt
+        </button>
+      )}
       {onRemove && <button type="button" className="text-button is-danger" onClick={onRemove}>Remove {device.name}</button>}
     </>
   )
@@ -178,86 +201,6 @@ function Routes({ routes, onChange }) {
         </fieldset>
       ))}
       <button type="button" className="text-button" onClick={() => onChange([...routes, { net: '', mask: '', via: '' }])}>Add a route</button>
-    </div>
-  )
-}
-
-const COMPLETIONS = ['arp -a', 'cls', 'help', 'ipconfig', 'ping ', 'tracert ']
-
-// The command line of a device, like the Command Prompt of Windows: you type on the
-// screen itself, after the prompt.
-function Console({ device, log, onRun }) {
-  const [text, setText] = useState('')
-  const [recall, setRecall] = useState(null) // place in the history, or null
-  const screen = useRef(null)
-  const input = useRef(null)
-  const { name } = device
-  const prompt = device.kind === 'router' ? `${name}>` : 'C:\\>'
-  const history = log.filter((l) => l.kind === 'cmd' && l.text.trim()).map((l) => l.text)
-  const lines = log.slice(log.findLastIndex((l) => l.kind === 'clear') + 1)
-
-  useLayoutEffect(() => {
-    screen.current.scrollTop = screen.current.scrollHeight
-  }, [log])
-
-  const setLine = (value) => {
-    setText(value)
-    setRecall(null)
-  }
-
-  const submit = (e) => {
-    e.preventDefault()
-    onRun(text)
-    setLine('')
-  }
-
-  const onKeyDown = (e) => {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      const step = e.key === 'ArrowUp' ? -1 : 1
-      const i = Math.max(0, Math.min((recall ?? history.length) + step, history.length))
-      setRecall(i)
-      setText(history[i] ?? '')
-    } else if (e.key === 'Escape' && text) {
-      setLine('')
-    } else if (e.key === 'Tab' && !e.shiftKey && text) {
-      // On an empty line, Tab moves on as usual, so the keyboard is never stuck.
-      setLine(COMPLETIONS.find((command) => command.startsWith(text.toLowerCase())) ?? text)
-    } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
-      onRun('cls')
-    } else return
-    e.preventDefault()
-  }
-
-  // A click anywhere on the screen goes to the command line, unless it selects text.
-  const onClick = () => {
-    if (!String(window.getSelection())) input.current.focus({ preventScroll: true })
-  }
-
-  return (
-    <div className="bench-console" role="group" aria-label={`${name} command line`}>
-      <p className="bench-console-title">{name}: Command Prompt</p>
-      <div ref={screen} className="bench-console-screen" onClick={onClick}>
-        <div role="log" aria-label={`${name} output`}>
-          {log.length === 0 && <p className="is-hint">Type help to see the commands, or try: ping 192.168.1.20</p>}
-          {lines.map((l, i) => <p key={i} className={`is-${l.kind}`}>{l.kind === 'cmd' ? prompt + l.text : l.text}</p>)}
-        </div>
-        <form onSubmit={submit}>
-          <span>{prompt}</span>
-          <input
-            ref={input}
-            type="text"
-            aria-label={`${name} command`}
-            value={text}
-            onChange={(e) => setLine(e.target.value)}
-            onKeyDown={onKeyDown}
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="go"
-          />
-        </form>
-      </div>
     </div>
   )
 }
