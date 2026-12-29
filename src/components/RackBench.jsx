@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { deviceOf, updateDevice, updatePort } from '../lib/net/sim.js'
 import { runLine } from '../lib/net/console.js'
 import { GEAR, PCS, isLive, isPowered, itemOf, liveNet, needsPower, powerOff, runOnRack, takeOut } from '../lib/rack.js'
+import { NO_TERMINALS, openTab } from '../lib/terminals.js'
 import { packetOf } from './packet.js'
 import RackCanvas from './RackCanvas.jsx'
 import { VIEW, facing, sideOf, zoomBy } from './rackSpace.js'
 import { useRackView } from './useRackView.js'
+import TerminalWindow from './TerminalWindow.jsx'
 import { DeviceSettings } from './Workbench.jsx'
 
 // The rack page around the drawing: tools, and the settings of what is selected.
@@ -16,6 +18,8 @@ export default function RackBench({ state, onChange, resetLabel, onReset, childr
   const [office, setOffice] = useState('PC1')
   const [problem, setProblem] = useState('')
   const [packet, setPacket] = useState(null)
+  const [terminals, setTerminals] = useState(NO_TERMINALS)
+  const terminalButton = useRef(null)
   const { rack } = state
 
   const change = (next) => {
@@ -37,6 +41,7 @@ export default function RackBench({ state, onChange, resetLabel, onReset, childr
     reset()
     setPacket(null)
     setProblem('')
+    setTerminals(NO_TERMINALS)
     onReset()
   }
 
@@ -87,10 +92,10 @@ export default function RackBench({ state, onChange, resetLabel, onReset, childr
           <DeviceSettings
             key={device.id}
             device={device}
-            log={state.consoles[device.id] ?? []}
             onPort={(port, changes) => setNet(updatePort(rack.net, device.id, port, changes))}
             onDevice={(changes) => setNet(updateDevice(rack.net, device.id, changes))}
-            onRun={(line) => run(device.id, line)}
+            terminalButton={terminalButton}
+            onTerminal={() => setTerminals((t) => openTab(t, device.id))}
           />
         )}
         {item?.kind === 'ups' && (
@@ -123,12 +128,20 @@ export default function RackBench({ state, onChange, resetLabel, onReset, childr
               <li>Drag next to the equipment to rotate the rack. Scroll, or pinch with two fingers, to zoom. To move a zoomed picture, drag with the right mouse button or with two fingers.</li>
               <li>Turn the rack around to plug the power cords into the UPS.</li>
               <li>At the front, drag from one port to another to plug in a patch cord.</li>
-              <li>Click a device to set its address and use its command prompt. Click a cord to unplug it.</li>
+              <li>Click a device to set its address and open its Command Prompt. Click a cord to unplug it.</li>
               <li>A green light at a port means the link works. It needs power at both ends.</li>
             </ul>
           </>
         )}
       </aside>
+      <TerminalWindow
+        terminals={terminals}
+        onTerminals={setTerminals}
+        devices={rack.net.devices}
+        consoles={state.consoles}
+        onRun={run}
+        opener={terminalButton}
+      />
     </div>
   )
 }
