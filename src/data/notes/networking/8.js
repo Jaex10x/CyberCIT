@@ -3,6 +3,7 @@ import eigrpImage from '../../../assets/networking/eigrp.webp'
 import isIsImage from '../../../assets/networking/is-is.webp'
 import ospfImage from '../../../assets/networking/ospf.webp'
 import ripImage from '../../../assets/networking/rip.webp'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -493,5 +494,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['A router has no specific route for a packet. What does it use, if it has one?',
+        ['The route with the most hops', 'The default route, 0.0.0.0/0', 'The newest route'], 1,
+        'It matches every destination. A router without a default route drops the packet.'],
+      ['A Cisco router learns the same network through OSPF (110) and RIP (120). Which route does it use?',
+        ['The one from OSPF', 'The one from RIP', 'Both in turn'], 0,
+        'The numbers are administrative distances, and the lower one is trusted more.'],
+      ['Which protocol connects the networks of internet providers?',
+        ['RIP', 'OSPF', 'BGP'], 2,
+        'BGP exchanges routes between autonomous systems. RIP and OSPF work inside one organization.'],
+      ['How does RIP decide which path is best?',
+        ['By bandwidth', 'By the number of routers on the way', 'By delay'], 1,
+        'It counts hops, even when the path with fewer hops is slower.'],
+      ['Two routers share one virtual gateway address with HSRP or VRRP. Why?',
+        ['The internet gets twice as fast', 'The routers are hidden from attackers', 'Devices keep their gateway when one router fails'], 2,
+        'The other router takes over the same address, so nothing has to change on the devices.'],
+    ),
   ],
 }

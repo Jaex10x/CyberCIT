@@ -5,6 +5,7 @@ import wifi80211nImage from '../../../assets/networking/wifi-802-11n.webp'
 import wifi80211acImage from '../../../assets/networking/wifi-802-11ac.webp'
 import wifi80211axImage from '../../../assets/networking/wifi-802-11ax.webp'
 import wifi80211beImage from '../../../assets/networking/wifi-802-11be.webp'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -546,5 +547,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['Which Wi-Fi band reaches furthest through walls?',
+        ['2.4 GHz', '5 GHz', '6 GHz'], 0,
+        'It is usually slower and has more interference, but it reaches further than the other two.'],
+      ['Which security do you choose for a new Wi-Fi network?',
+        ['WEP', 'WPA', 'WPA3'], 2,
+        'WEP and the first WPA are outdated. WPA2 with AES is fine for devices that do not support WPA3.'],
+      ['Two access points both show School_WiFi. What is different?',
+        ['Their SSID', 'Their BSSID', 'Nothing'], 1,
+        'The SSID is the name of the network. The BSSID identifies one access point.'],
+      ['You hide the name of your Wi-Fi network. Is it secure now?',
+        ['Yes, nobody can find it', 'No, the name can still be read from the wireless traffic', 'Yes, if MAC filtering is on too'], 1,
+        'MAC addresses can be copied as well. Encryption and a strong password are what protect the network.'],
+      ['Three access points use 2.4 GHz next to each other. Which channels do not overlap?',
+        ['1, 2 and 3', '1, 4 and 8', '1, 6 and 11'], 2,
+        'Channels that are close together share frequencies and disturb each other.'],
+    ),
   ],
 }

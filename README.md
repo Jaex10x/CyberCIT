@@ -9,7 +9,7 @@ CyberCIT is a free website for learning networking and cybersecurity. It has les
 | Home | `#/` | A small working network, and the 12 topics |
 | All topics | `#/topics` | Every lesson and lab, with a search |
 | Topic | `#/topic/linux` | The lessons and labs of one topic |
-| Lesson | `#/lesson/linux-1` | Notes, diagrams and quiz questions |
+| Lesson | `#/lesson/linux-1` | What you learn and what to read first, then notes, diagrams and quiz questions |
 | Linux machine | `#/machine`, `#/machine/linux-files` | A desktop with a terminal, a file manager and labs that check your work |
 | Network bench | `#/bench`, `#/bench/two-computers` | Connect devices with cables, set IP addresses, and ping |
 | Server rack | `#/rack`, `#/rack/rack-order` | Mount equipment in a rack, give it power, patch it, and ping |
@@ -65,6 +65,7 @@ src/
 ├── assets/topics/        The 3D picture of each topic
 ├── data/
 │   ├── tracks.js         The topics and their lessons
+│   ├── overviews.js      What you can do after each lesson, and what to read first
 │   ├── notes/            The text of the lessons
 │   ├── labs.js           The Linux labs and their checks
 │   └── benchTasks.js     The network bench tasks and their goals
@@ -80,7 +81,8 @@ src/
 ### Add a lesson
 
 1. Add its title, summary and search words to the topic in `src/data/tracks.js`.
-2. Add its sections to the topic's file in `src/data/notes/`. The helpers in `blocks.js` cover paragraphs, lists, tables, code and quizzes.
+2. Add its sections to the topic's file in `src/data/notes/`. The helpers in `blocks.js` cover paragraphs, lists, tables, code and quizzes. End with a quiz.
+3. Add its goals and the lessons to read first to `src/data/overviews.js`. The reading time is calculated.
 
 ### Add a lab
 

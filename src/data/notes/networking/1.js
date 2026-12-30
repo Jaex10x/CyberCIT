@@ -10,6 +10,7 @@ import starImage from '../../../assets/networking/star.webp'
 import treeImage from '../../../assets/networking/tree.webp'
 import wanImage from '../../../assets/networking/wan.webp'
 import wlanImage from '../../../assets/networking/wlan.webp'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -380,5 +381,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['A university joins the networks of its library, offices and laboratories on one campus. What kind of network is that?',
+        ['PAN', 'CAN', 'WAN'], 1,
+        'A campus area network joins several LANs in one place. A WAN covers cities or countries.'],
+      ['A connection can carry 100 Mbps, but a download runs at 85 Mbps. What is the 85 called?',
+        ['Throughput', 'Bandwidth', 'Latency'], 0,
+        'Bandwidth is what the connection could carry. Throughput is what really arrives.'],
+      ['The central switch of a star network fails. What happens?',
+        ['Only the computer next to it is cut off', 'The data takes another path', 'The computers can no longer reach each other'], 2,
+        'Everything passes through the center. In a mesh there would be other paths.'],
+      ['With walkie-talkies, only one person can talk at a time. What is that called?',
+        ['Half-duplex', 'Full-duplex', 'Unicast'], 0,
+        'Both directions work, but not at the same time. A telephone is full-duplex.'],
+      ['A computer sends one message to every device on its local network. What is that?',
+        ['Multicast', 'Anycast', 'Broadcast'], 2,
+        'Multicast reaches only the devices that joined a group. Anycast reaches the nearest one.'],
+    ),
   ],
 }

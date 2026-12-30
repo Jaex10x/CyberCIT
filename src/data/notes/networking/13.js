@@ -1,5 +1,6 @@
 import pingOrderDiagram from '../../../assets/networking/diagrams/ping-order.svg'
 import wifiChannelsDiagram from '../../../assets/networking/diagrams/wifi-channels.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -613,5 +614,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['ping 8.8.8.8 works, but no website opens by its name. What do you check next?',
+        ['The cable', 'DNS', 'The default gateway'], 1,
+        'The connection to the internet works, so the cable and the gateway are fine. Only the names fail.'],
+      ['Only one program fails, and everything else works. Where do you start?',
+        ['At the application, and work down', 'At the cable, and work up', 'At the internet provider'], 0,
+        'The lower layers carry the other programs without a problem, so start at the top.'],
+      ['A program says “connection refused”. What does that tell you?',
+        ['The cable is unplugged', 'The name could not be found', 'The device was reached, but it does not accept the connection'], 2,
+        'No service is listening on that port, or a firewall rejected it. “Timed out” would mean that nothing answered.'],
+      ['tracert shows the same two routers again and again. What is wrong?',
+        ['Two devices have the same IP address', 'There is a routing loop', 'The Wi-Fi signal is weak'], 1,
+        'The two routers send the packet to each other until its TTL reaches zero.'],
+      ['A ping to your own gateway takes 200 ms. Where is the problem?',
+        ['Inside your own network', 'At your internet provider', 'At the website'], 0,
+        'The packet never leaves your network. A few milliseconds would be normal.'],
+    ),
   ],
 }

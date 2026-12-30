@@ -6,6 +6,7 @@ import radiusDiagram from '../../../assets/networking/diagrams/radius.svg'
 import statefulFirewallDiagram from '../../../assets/networking/diagrams/stateful-firewall.svg'
 import tlsHandshakeDiagram from '../../../assets/networking/diagrams/tls-handshake.svg'
 import vpnTypesDiagram from '../../../assets/networking/diagrams/vpn-types.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -799,5 +800,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['You log in with a password and a PIN. Is that multi-factor authentication?',
+        ['Yes, there are two of them', 'No, you know both of them', 'Only if the PIN has six digits'], 1,
+        'The factors must be of different types, such as something you know and something you have.'],
+      ['What can an IPS do that an IDS cannot?',
+        ['Block an attack', 'Raise an alert', 'Look for known patterns'], 0,
+        'An IPS sits in the path of the traffic. An IDS usually watches a copy.'],
+      ['Rule 1 permits everyone. Rule 2 denies students. What happens to a student?',
+        ['Rule 2 blocks them, because it is more exact', 'Both rules apply, so the firewall asks', 'They get through'], 2,
+        'The first rule that matches counts, and rule 2 is never reached. Put exact rules first.'],
+      ['Why does a public web server belong in a DMZ?',
+        ['Websites load faster there', 'If it is hacked, the firewall still protects the internal network', 'It needs no updates there'], 1,
+        'The DMZ keeps services that everyone can reach away from the internal network.'],
+      ['A company uses zero trust. An employee in the office opens the payroll system. What happens?',
+        ['They get in, because the office is safe', 'They are blocked, because the office is not safe', 'User and device are checked, as they would be at home'], 2,
+        'The place in the network is not a reason to trust anyone.'],
+    ),
   ],
 }

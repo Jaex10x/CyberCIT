@@ -1,6 +1,7 @@
 import arpDiagram from '../../../assets/networking/diagrams/arp.svg'
 import tcpHandshakeDiagram from '../../../assets/networking/diagrams/tcp-handshake.svg'
 import tracerouteDiagram from '../../../assets/networking/diagrams/traceroute.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -674,7 +675,7 @@ export default {
     },
     {
       id: 'check-ports',
-      title: 'Check yourself',
+      title: 'Practice questions',
       blocks: [
         {
           type: 'practice',
@@ -708,5 +709,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['How does a TCP connection start?',
+        ['Discover, Offer, Request, Acknowledge', 'SYN, SYN-ACK, ACK', 'GET, then 200 OK'], 1,
+        'This is the three-way handshake. The first answer is how DHCP works, and the last one is HTTP.'],
+      ['Which port does HTTPS normally use?',
+        ['22', '80', '443'], 2,
+        'Port 80 is HTTP without encryption, and port 22 is SSH.'],
+      ['You want to manage a router from your desk. Which protocol do you choose?',
+        ['SSH', 'Telnet', 'FTP'], 0,
+        'SSH encrypts the session. Telnet sends the password as plain text, and FTP is for files.'],
+      ['What does DHCP do for a device?',
+        ['It turns names into IP addresses', 'It finds the MAC address for an IP address', 'It gives the device its IP settings'], 2,
+        'Names are the job of DNS, and MAC addresses are the job of ARP.'],
+      ['How does tracert find the routers on a path?',
+        ['It asks a DNS server for a list', 'It sends packets with a TTL of 1, then 2, then 3', 'It scans all ports of the target'], 1,
+        'Each time, the router where the TTL reaches 0 answers with “time exceeded” and so shows itself.'],
+    ),
   ],
 }

@@ -12,6 +12,54 @@
 .ls-head h1 {
   margin-top: 16px;
 }
+.ls-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 20px 40px;
+  margin-top: 26px;
+  padding: 22px 26px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--lift);
+}
+.ls-overview h2,
+.ls-overview dt {
+  margin-bottom: 8px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--navy);
+}
+.ls-overview .ls-list {
+  margin-bottom: 0;
+}
+.ls-overview dl {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  margin: 0;
+}
+.ls-overview dt {
+  margin-bottom: 3px;
+}
+.ls-overview dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.ls-overview dd + dd {
+  margin-top: 6px;
+}
+.ls-overview a {
+  text-decoration: underline;
+  text-decoration-color: var(--pair);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  color: var(--navy);
+}
 .ls-side {
   grid-row: 1 / span 2;
   position: sticky;
@@ -142,6 +190,10 @@
   .lesson > * {
     grid-column: 1;
     grid-row: auto;
+  }
+  .ls-overview {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
   }
   .ls-side {
     position: static;

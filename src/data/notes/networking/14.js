@@ -5,6 +5,7 @@ import redundancyDiagram from '../../../assets/networking/diagrams/redundancy.sv
 import rpoRtoDiagram from '../../../assets/networking/diagrams/rpo-rto.svg'
 import structuredCablingDiagram from '../../../assets/networking/diagrams/structured-cabling.svg'
 import threeTierDiagram from '../../../assets/networking/diagrams/three-tier.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -676,5 +677,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['Where does the heaviest equipment go in a rack?',
+        ['At the top', 'In the middle', 'At the bottom'], 2,
+        'Otherwise the rack can tip over. A large UPS is a typical example.'],
+      ['A school can accept losing at most one hour of grades. What is that value called?',
+        ['RPO', 'RTO', 'SLA'], 0,
+        'The RPO is about lost data. The RTO is about how long the system may be down.'],
+      ['Two servers copy every change to each other. Do you still need backups?',
+        ['No, there are already two copies', 'Yes, because a deleted file disappears from both', 'Only if the servers are old'], 1,
+        'High availability helps when a part fails. A backup helps when the data is wrong or gone.'],
+      ['An administrator changes a Cisco router. After a power cut, the changes are gone. What was forgotten?',
+        ['Restarting the router', 'Saving the running configuration', 'Updating the diagram'], 1,
+        'The running configuration is only in memory. It has to be copied to the startup configuration.'],
+      ['What does QoS do when a link is full?',
+        ['It adds bandwidth', 'It compresses the traffic', 'It sends important traffic first'], 2,
+        'A call stays clear, and a download waits. The link itself does not get faster.'],
+    ),
   ],
 }

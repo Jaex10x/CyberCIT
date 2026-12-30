@@ -5,6 +5,7 @@ import doubleTaggingDiagram from '../../../assets/networking/diagrams/double-tag
 import evilTwinDiagram from '../../../assets/networking/diagrams/evil-twin.svg'
 import mitmDiagram from '../../../assets/networking/diagrams/mitm.svg'
 import rogueDhcpDiagram from '../../../assets/networking/diagrams/rogue-dhcp.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -556,5 +557,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['arp -a shows the same MAC address for the gateway and for another computer. What is likely?',
+        ['ARP spoofing', 'DNS tunneling', 'Password spraying'], 0,
+        'Someone is claiming the gateway’s address, so that traffic passes through their computer.'],
+      ['Attackers take passwords that leaked from a game website and try them on email accounts. What is that?',
+        ['Brute force', 'Password spraying', 'Credential stuffing'], 2,
+        'It works only when people use the same password twice. Spraying tries a few common passwords on many accounts.'],
+      ['What stops a rogue DHCP server?',
+        ['Spanning Tree Protocol', 'DHCP snooping', 'A longer Wi-Fi password'], 1,
+        'The switch then accepts DHCP server messages only from ports that you trust.'],
+      ['A Wi-Fi network in a café has the right name, but it belongs to an attacker. What is it?',
+        ['A rogue access point', 'An evil twin', 'A botnet'], 1,
+        'It copies a real network. A rogue access point is connected to the organization’s own network.'],
+      ['A login page that you use often suddenly shows a certificate warning. What do you do?',
+        ['Continue, you know the page', 'Continue, but type quickly', 'Stop, and do not enter your password'], 2,
+        'Someone may be in the middle. Try again later from a network that you trust.'],
+    ),
   ],
 }

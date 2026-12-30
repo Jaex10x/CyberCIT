@@ -1,4 +1,5 @@
 import vlsmFlsmDiagram from '../../../assets/networking/diagrams/vlsm-flsm.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -394,7 +395,7 @@ export default {
     },
     {
       id: 'check-subnetting',
-      title: 'Check yourself',
+      title: 'Practice questions',
       blocks: [
         {
           type: 'practice',
@@ -431,5 +432,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['What is 192 in binary?',
+        ['10100000', '11000000', '11100000'], 1,
+        '192 is 128 + 64, so only the first two bits are 1.'],
+      ['Which subnet mask belongs to /27?',
+        ['255.255.255.224', '255.255.255.192', '255.255.255.240'], 0,
+        '27 is 24 + 3, and three bits are 128 + 64 + 32 = 224.'],
+      ['Which subnet contains 10.0.0.77/28?',
+        ['10.0.0.72/28', '10.0.0.76/28', '10.0.0.64/28'], 2,
+        'The block size is 256 − 240 = 16, so subnets start at .64 and .80. 77 is between them.'],
+      ['You divide a /24 into 8 equal subnets. What is the new prefix?',
+        ['/26', '/27', '/32'], 1,
+        '2³ = 8, so you borrow 3 bits: 24 + 3 = 27.'],
+      ['You plan subnets of different sizes with VLSM. Which one do you place first?',
+        ['The largest', 'The smallest', 'The link between the routers'], 0,
+        'Then every subnet starts at a multiple of its own size, and none of them overlap.'],
+    ),
   ],
 }
