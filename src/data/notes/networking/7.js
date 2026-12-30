@@ -1,3 +1,5 @@
+import { quiz } from '../blocks.js'
+
 export default {
   summary:
     'How switches learn where devices are and forward frames, how VLANs split a network, and how switches avoid loops and combine links.',
@@ -361,5 +363,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['How does a switch learn where a device is?',
+        ['From the source MAC address of its frames', 'From the IP address of its packets', 'An administrator has to type it in'], 0,
+        'The switch notes the address together with the port on which the frame arrived.'],
+      ['A frame is for a MAC address that is not in the table yet. What does the switch do?',
+        ['It drops the frame', 'It sends the frame back', 'It sends the frame out of the other ports in the same VLAN'], 2,
+        'This is called flooding. When the device answers, the switch learns its port.'],
+      ['One cable between two switches has to carry VLANs 10, 20 and 30. What kind of port do you set up?',
+        ['An access port', 'A trunk port', 'One port for each VLAN'], 1,
+        'A trunk marks each frame with its VLAN, using 802.1Q tags. An access port belongs to one VLAN.'],
+      ['A PC in VLAN 10 has to reach a server in VLAN 20. What is needed?',
+        ['A second network card', 'Spanning Tree Protocol', 'A router or a Layer 3 switch'], 2,
+        'Each VLAN is a separate broadcast domain, so traffic between them has to be routed.'],
+      ['What does Spanning Tree Protocol prevent?',
+        ['Loops between switches', 'Duplicate IP addresses', 'Unknown devices on a port'], 0,
+        'It blocks extra paths until they are needed. Unknown devices are the job of port security.'],
+    ),
   ],
 }

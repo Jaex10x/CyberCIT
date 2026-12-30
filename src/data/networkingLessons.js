@@ -4,13 +4,11 @@
 //
 // A topic is a string, or { title, note?, items? }: `note` is a short
 // explanation, `items` are the topics nested under it.
-// `minutes` is the reading time of the notes, so only lessons with notes have it.
 
 export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.1: Networking Fundamentals',
-    minutes: 9,
     topics: [
       'What is computer networking?',
       'Purpose and importance of networking',
@@ -38,7 +36,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.2: Network Devices and Hardware',
-    minutes: 6,
     topics: [
       'Router',
       'Switch',
@@ -62,7 +59,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.3: OSI Model and TCP/IP Model',
-    minutes: 8,
     topics: [
       {
         title: 'OSI model (7 layers)',
@@ -87,7 +83,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.4: IP Addressing',
-    minutes: 19,
     topics: [
       'What is an IP address?',
       'IPv4',
@@ -115,7 +110,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.5: Subnetting and VLSM',
-    minutes: 12,
     topics: [
       'Binary-to-decimal conversion',
       'Decimal-to-binary conversion',
@@ -132,7 +126,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.6: Networking Protocols',
-    minutes: 18,
     topics: [
       { title: 'TCP', note: 'Reliable communication' },
       { title: 'UDP', note: 'Fast connectionless communication' },
@@ -160,7 +153,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.7: Switching Technologies',
-    minutes: 9,
     topics: [
       'What is switching?',
       'Layer 2 switching',
@@ -186,7 +178,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.8: Routing Technologies',
-    minutes: 13,
     topics: [
       'What is routing?',
       'Static routing',
@@ -208,7 +199,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.9: Wireless Networking',
-    minutes: 13,
     topics: [
       'Wireless communication fundamentals',
       {
@@ -241,7 +231,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.10: Network Services',
-    minutes: 14,
     topics: [
       'DHCP server',
       'DNS server',
@@ -261,7 +250,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.11: Network Security',
-    minutes: 18,
     topics: [
       'Network security fundamentals',
       'CIA triad',
@@ -290,7 +278,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.12: Network Attacks and Threats',
-    minutes: 14,
     topics: [
       'DoS and DDoS',
       'Man-in-the-Middle (MITM)',
@@ -314,7 +301,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.13: Network Troubleshooting',
-    minutes: 14,
     topics: [
       'OSI-based troubleshooting',
       'Physical connectivity problems',
@@ -354,7 +340,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.14: Network Infrastructure and Administration',
-    minutes: 15,
     topics: [
       'Network design',
       'Network documentation',
@@ -378,7 +363,6 @@ export const NETWORKING_LESSONS = [
   {
     type: 'lesson',
     title: 'Lesson 1.15: Advanced Networking',
-    minutes: 19,
     topics: [
       'Software Defined Networking (SDN)',
       'Network Function Virtualization (NFV)',

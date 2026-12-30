@@ -1,3 +1,5 @@
+import { quiz } from '../blocks.js'
+
 export default {
   summary:
     'The seven layers of the OSI model, what happens at each one, and how they map onto the four layers of TCP/IP.',
@@ -231,5 +233,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['On which layer do routers and IP addresses work?',
+        ['Layer 2', 'Layer 3', 'Layer 4'], 1,
+        'Layer 3 moves packets between networks. MAC addresses belong to Layer 2 and port numbers to Layer 4.'],
+      ['What is the data called on Layer 2?',
+        ['Packet', 'Segment', 'Frame'], 2,
+        'A segment on Layer 4 becomes a packet on Layer 3, and then a frame on Layer 2.'],
+      ['What happens to data on its way down the layers of the sender?',
+        ['Headers are added', 'Headers are removed', 'It is split into seven parts'], 0,
+        'This is encapsulation. The receiver removes the headers again on the way up.'],
+      ['Which OSI layers does the TCP/IP model join into its Application layer?',
+        ['1 and 2', '3 and 4', '5, 6 and 7'], 2,
+        'Layers 1 and 2 become Network Access. Transport and Internet each match one OSI layer.'],
+      ['A laptop has no network because its cable is broken. Which layer is that?',
+        ['Layer 1', 'Layer 3', 'Layer 7'], 0,
+        'Cables, connectors and signals are the physical layer. When nothing works, start there.'],
+    ),
   ],
 }

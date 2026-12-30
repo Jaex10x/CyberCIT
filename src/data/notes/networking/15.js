@@ -10,6 +10,7 @@ import sdWanDiagram from '../../../assets/networking/diagrams/sd-wan.svg'
 import sdnDiagram from '../../../assets/networking/diagrams/sdn.svg'
 import vpcDiagram from '../../../assets/networking/diagrams/vpc.svg'
 import vxlanDiagram from '../../../assets/networking/diagrams/vxlan.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -802,5 +803,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['What does SDN move from the switches to a central controller?',
+        ['The data plane', 'The control plane', 'The cables'], 1,
+        'The controller decides where traffic goes. The switches keep the data plane and forward it.'],
+      ['Where does the database of an online shop belong in a VPC?',
+        ['In a private subnet', 'In a public subnet', 'On the internet gateway'], 0,
+        'Only the web servers need to reach it, so it gets no direct route to the internet.'],
+      ['Why do large data centers use VXLAN and not only VLANs?',
+        ['It encrypts the traffic', 'It makes the frames smaller', 'It allows far more networks, and they can cross routers'], 2,
+        'There are about 16 million VXLANs, but only 4,094 VLANs. Frames get larger, and nothing is encrypted by itself.'],
+      ['In Kubernetes, why do clients connect to a Service and not directly to a pod?',
+        ['Pods have no IP address', 'The Service keeps its address when pods are replaced', 'Pods can only be reached with Docker'], 1,
+        'Each new pod gets a new address. The Service also shares the traffic between the pods.'],
+      ['What does -p 8080:80 do in Docker?',
+        ['It opens ports 80 to 8080', 'It blocks both ports', 'It leads port 8080 of the host to port 80 of the container'], 2,
+        'The host comes first. Without a published port, other devices normally cannot reach the container.'],
+    ),
   ],
 }

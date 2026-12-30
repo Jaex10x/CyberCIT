@@ -2,8 +2,10 @@ import { use, useEffect, useState } from 'react'
 import { Missing } from '../Site.jsx'
 import SubnetDrill from '../components/SubnetDrill.jsx'
 import { LAB_GUIDES } from '../data/labs.js'
+import { OVERVIEWS } from '../data/overviews.js'
 import { LESSON_BY_ID, TRACK_BY_ID, handsOnOf } from '../data/tracks.js'
 import { markDone, unmark, useDone } from '../lib/progress.js'
+import { lessonLength } from '../lib/reading.js'
 import { ROUTES } from '../routes.js'
 import { loadNotes } from './notes.js'
 import './lesson.css'
@@ -38,6 +40,7 @@ function Lesson({ lesson }) {
         <a className="back" href={ROUTES.topic(topic.id)}>{topic.name}</a>
         <h1>{lesson.title}</h1>
         <p className="lead">{notes.summary ?? lesson.summary}</p>
+        <Overview lesson={lesson} length={lessonLength(notes)} />
       </header>
 
       <aside className="ls-side">
@@ -92,6 +95,39 @@ function Lesson({ lesson }) {
           )}
         </footer>
       </article>
+    </div>
+  )
+}
+
+// What to expect before reading: how long it takes, what it is good for, and what helps.
+function Overview({ lesson, length }) {
+  const { goals, before } = OVERVIEWS[lesson.id]
+  return (
+    <div className="ls-overview">
+      <section aria-labelledby="ls-goals-title">
+        <h2 id="ls-goals-title">After this lesson you can</h2>
+        <ul className="ls-list">
+          {goals.map((g) => <li key={g}>{g}</li>)}
+        </ul>
+      </section>
+      <dl>
+        <div>
+          <dt>Length</dt>
+          <dd>{length}</dd>
+        </div>
+        <div>
+          <dt>Read first</dt>
+          {before.length === 0 && <dd>Nothing. You can start here.</dd>}
+          {before.map((id) => {
+            const { title, track } = LESSON_BY_ID[id]
+            return (
+              <dd key={id}>
+                <a href={ROUTES.lesson(id)}>{track === lesson.track ? title : `${TRACK_BY_ID[track].name}: ${title}`}</a>
+              </dd>
+            )
+          })}
+        </div>
+      </dl>
     </div>
   )
 }

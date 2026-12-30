@@ -4,6 +4,7 @@ import ipv6AddressDiagram from '../../../assets/networking/diagrams/ipv6-address
 import patDiagram from '../../../assets/networking/diagrams/pat.svg'
 import subnetSplitDiagram from '../../../assets/networking/diagrams/subnet-split.svg'
 import supernetDiagram from '../../../assets/networking/diagrams/supernet.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -642,7 +643,7 @@ export default {
     },
     {
       id: 'check-ipv4',
-      title: 'Check yourself',
+      title: 'Practice questions',
       blocks: [
         {
           type: 'practice',
@@ -675,5 +676,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['Which of these is a private address?',
+        ['172.32.0.5', '192.168.4.20', '8.8.8.8'], 1,
+        'All of 192.168.0.0/16 is private. The private block that starts with 172 ends at 172.31.255.255.'],
+      ['A PC at 192.168.1.25/24 wants to reach 192.168.2.40. Where does it send the data first?',
+        ['Straight to 192.168.2.40', 'To the broadcast address', 'To its default gateway'], 2,
+        'The address is in another network, so the router has to pass the data on.'],
+      ['Which of these networks is the smallest?',
+        ['A /24', 'A /28', 'A /26'], 1,
+        'A longer prefix leaves fewer bits for hosts. A /28 has only 16 addresses.'],
+      ['What is the broadcast address of 192.168.1.64/26?',
+        ['192.168.1.127', '192.168.1.255', '192.168.1.64'], 0,
+        'A /26 has 64 addresses, so this one runs from .64 to .127. The last one is the broadcast address.'],
+      ['ping 127.0.0.1 works, but nothing else does. What do you know?',
+        ['The cable is fine', 'The gateway answers', 'The TCP/IP software on this computer works'], 2,
+        'Loopback traffic never leaves the computer, so it says nothing about the cable or the network.'],
+    ),
   ],
 }

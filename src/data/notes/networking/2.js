@@ -15,6 +15,7 @@ import routerImage from '../../../assets/networking/router.webp'
 import sfpModulesImage from '../../../assets/networking/sfp-modules.webp'
 import switchImage from '../../../assets/networking/switch.webp'
 import wapImage from '../../../assets/networking/wap.webp'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -332,5 +333,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['Which device uses MAC addresses to send data only where it has to go?',
+        ['Hub', 'Switch', 'Repeater'], 1,
+        'A hub copies everything to all ports, and a repeater only makes the signal reach further.'],
+      ['A school wants laptops to join its wired network over Wi-Fi. What does it need?',
+        ['An access point', 'A patch panel', 'A load balancer'], 0,
+        'An access point connects wireless devices to a wired network.'],
+      ['A website runs on four servers. What spreads the visitors over them?',
+        ['A modem', 'A bridge', 'A load balancer'], 2,
+        'If one server gets slow or fails, the others take over its visitors.'],
+      ['Two switches are 2 kilometers apart. How do you connect them?',
+        ['With a Cat6 cable and RJ45 plugs', 'With fiber optic cable and SFP modules', 'With a USB cable'], 1,
+        'Light travels far through fiber and loses little. A copper Ethernet cable reaches only 100 meters.'],
+      ['What is a patch panel for?',
+        ['It blocks dangerous traffic', 'It gives devices their IP addresses', 'It keeps cable connections organized in one place'], 2,
+        'It joins the fixed cables of a building to the network equipment. It makes no decisions about traffic.'],
+    ),
   ],
 }

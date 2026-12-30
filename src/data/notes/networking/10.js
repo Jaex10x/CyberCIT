@@ -9,6 +9,7 @@ import printServerDiagram from '../../../assets/networking/diagrams/print-server
 import proxyTypesDiagram from '../../../assets/networking/diagrams/proxy-types.svg'
 import remoteAccessDiagram from '../../../assets/networking/diagrams/remote-access.svg'
 import webServerDiagram from '../../../assets/networking/diagrams/web-server.svg'
+import { quiz } from '../blocks.js'
 
 export default {
   summary:
@@ -532,5 +533,22 @@ export default {
         },
       ],
     },
+    quiz(
+      ['In which order do the four DHCP messages come?',
+        ['Request, Offer, Discover, Acknowledge', 'Discover, Offer, Request, Acknowledge', 'Offer, Discover, Acknowledge, Request'], 1,
+        'Remember DORA. The device asks who is there before it can request an address.'],
+      ['Which DNS record names the mail servers of a domain?',
+        ['MX', 'A', 'CNAME'], 0,
+        'An A record holds an IPv4 address, and a CNAME is another name for the same thing.'],
+      ['A server takes requests from the internet and passes them to the web servers behind it. What is it?',
+        ['A forward proxy', 'A DNS resolver', 'A reverse proxy'], 2,
+        'It acts for the servers. A forward proxy acts for the clients, for example in a school.'],
+      ['Why do the clocks in a Windows domain have to match?',
+        ['Kerberos refuses a sign-in when they differ too much', 'Passwords are made from the time', 'DHCP gives out addresses by the hour'], 0,
+        'The limit is 5 minutes by default. NTP keeps the clocks together.'],
+      ['A teacher at home needs files from the school’s file server. What is the safest way?',
+        ['Open port 445 of the file server to the internet', 'Connect to the school’s VPN first', 'Copy the files to an FTP server'], 1,
+        'The VPN encrypts the traffic and keeps the file server away from the internet.'],
+    ),
   ],
 }
