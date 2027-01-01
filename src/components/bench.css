@@ -628,6 +628,19 @@
   gap: 8px;
 }
 
+.bench-share {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+}
+.bench-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
 @media (max-width: 1180px) {
   .is-bench-first .bench-task {
     border-top: 1px solid var(--steel-dark);

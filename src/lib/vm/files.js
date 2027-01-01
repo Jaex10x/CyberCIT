@@ -147,5 +147,23 @@ export function createFiles({ now, home, seed, folders = [] }) {
     return ''
   }
 
-  return { entry, resolvePath, list, tree, glob, canRead, readFile, writeFile, makeDir, remove, copy, move, change }
+  function exportFiles() {
+    return [...files.entries()].map(([path, e]) => [path, { ...e }])
+  }
+
+  function importFiles(entries) {
+    if (!Array.isArray(entries) || entries.length === 0) return false
+    files.clear()
+    for (const [path, e] of entries) {
+      if (typeof path === 'string' && e && (e.type === 'file' || e.type === 'dir')) {
+        files.set(path, { ...e })
+      }
+    }
+    return files.size > 0
+  }
+
+  return {
+    entry, resolvePath, list, tree, glob, canRead, readFile, writeFile, makeDir, remove, copy, move, change,
+    exportFiles, importFiles,
+  }
 }

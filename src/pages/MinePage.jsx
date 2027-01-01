@@ -5,6 +5,7 @@ import { taskOf } from '../lib/net/exercise.js'
 import { ROUTES } from '../routes.js'
 import { Missing } from '../Site.jsx'
 import { TaskBench } from './BenchPage.jsx'
+import { ShareButton } from './SharedPage.jsx'
 
 // Solving an exercise that you made.
 export default function MinePage({ id }) {
@@ -21,7 +22,10 @@ export default function MinePage({ id }) {
       back={{ href: ROUTES.account, label: 'Your exercises' }}
       after={{ href: ROUTES.make, label: 'Make another exercise' }}
     >
-      <p className="bench-note"><a className="link" href={ROUTES.edit(exercise.id)}>Edit this exercise</a></p>
+      <div className="bench-share">
+        <ShareButton exercise={exercise} />
+        <p className="bench-note"><a className="link" href={ROUTES.edit(exercise.id)}>Edit this exercise</a></p>
+      </div>
     </TaskBench>
   )
 }
