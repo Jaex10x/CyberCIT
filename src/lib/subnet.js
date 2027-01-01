@@ -163,3 +163,120 @@ function hostsMistake(n, total) {
   const bits = Math.log2(n + 2)
   return Number.isInteger(bits) && bits >= 2 && bits <= 31 ? `${start}, which is the answer for /${32 - bits}.` : `${start}.`
 }
+
+// ---- Extra drill modes: network range, same subnet, and VLSM sizing ---------
+
+function ipToInt(text) {
+  const octets = readMask(text)
+  if (!octets) return null
+  return (((octets[0] << 24) >>> 0) + (octets[1] << 16) + (octets[2] << 8) + octets[3]) >>> 0
+}
+
+export function subnetRange(ipText, prefix) {
+  const ip = ipToInt(ipText)
+  if (ip === null || prefix < 1 || prefix > 30) return null
+  const mask = (0xffffffff << (32 - prefix)) >>> 0
+  const blockSize = 2 ** (32 - prefix)
+  const net = (ip & mask) >>> 0
+  const bcast = (net + blockSize - 1) >>> 0
+  return {
+    network: intToIp(net),
+    first: intToIp((net + 1) >>> 0),
+    last: intToIp((bcast - 1) >>> 0),
+    broadcast: intToIp(bcast),
+    blockSize,
+    usable: blockSize - 2,
+  }
+}
+
+export function generateRangeProblem(previousPrefix) {
+  let prefix
+  do {
+    prefix = 24 + Math.floor(Math.random() * 7) // 24..30
+  } while (prefix === previousPrefix)
+  const range = PRIVATE_RANGES[Math.floor(Math.random() * PRIVATE_RANGES.length)]
+  const hostSpace = 2 ** (32 - range.prefix)
+  const address = (range.base + Math.floor(Math.random() * hostSpace)) >>> 0
+  return { ip: intToIp(address), prefix }
+}
+
+export function gradeIp(input, expected, label) {
+  const value = input.replace(/\s+/g, '')
+  if (!value) return { pass: false, message: `Enter the ${label.toLowerCase()}.` }
+  if (!readMask(value)) return { pass: false, message: 'Use four octets between 0 and 255 (a.b.c.d).' }
+  if (value === expected) return { pass: true, message: `${label} is ${expected}.` }
+  return { pass: false, wrong: true, message: `Not ${value}. Check the subnet boundaries for this prefix.` }
+}
+
+export function generateSameSubnetProblem() {
+  const prefix = 24 + Math.floor(Math.random() * 7) // 24..30
+  const block = 2 ** (32 - prefix)
+  const baseNet = (0xc0a80000 + Math.floor(Math.random() * 255) * 256) >>> 0
+  const subnetStart = (baseNet + Math.floor(Math.random() * Math.max(1, 256 / block)) * block) >>> 0
+  const same = Math.random() < 0.5
+  const pickHost = (net) => (net + 1 + Math.floor(Math.random() * Math.max(1, block - 2))) >>> 0
+  const a = pickHost(subnetStart)
+  let otherNet = subnetStart
+  if (!same) {
+    // Pick an adjacent subnet so the question is realistic and non-trivial.
+    const next = subnetStart + block
+    const prev = subnetStart - block
+    otherNet = Math.floor(next / 256) === Math.floor(subnetStart / 256) ? next : prev
+  }
+  let b = pickHost(otherNet)
+  if (same && block > 3 && b === a) b = a === subnetStart + 1 ? a + 1 : a - 1
+  return { a: intToIp(a), b: intToIp(b), prefix }
+}
+
+export function sameSubnet(a, b, prefix) {
+  const ra = subnetRange(a, prefix)
+  const rb = subnetRange(b, prefix)
+  return Boolean(ra && rb && ra.network === rb.network)
+}
+
+export function gradeSameSubnet(choice, a, b, prefix) {
+  const ra = subnetRange(a, prefix)
+  const rb = subnetRange(b, prefix)
+  const answer = ra.network === rb.network ? 'yes' : 'no'
+  const detail = answer === 'yes'
+    ? `Both belong to ${ra.network}/${prefix}.`
+    : `${a} is in ${ra.network}/${prefix}, while ${b} is in ${rb.network}/${prefix}.`
+  if (choice === answer) return { pass: true, message: detail }
+  return { pass: false, wrong: true, message: `Not quite. ${detail}` }
+}
+
+const VLSM_NEEDS = [2, 5, 6, 10, 12, 14, 20, 25, 30, 45, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500]
+
+export function vlsmFor(needed) {
+  let hostBits = 2
+  while (2 ** hostBits - 2 < needed) hostBits++
+  const prefix = 32 - hostBits
+  const total = 2 ** hostBits
+  return { prefix, mask: prefixToMask(prefix), total, usable: total - 2, hostBits }
+}
+
+export function generateVlsmProblem(previousNeeded) {
+  let needed
+  do {
+    needed = VLSM_NEEDS[Math.floor(Math.random() * VLSM_NEEDS.length)]
+  } while (needed === previousNeeded)
+  return { needed }
+}
+
+export function gradePrefix(input, needed) {
+  const value = input.trim().replace(/^\//, '')
+  const right = vlsmFor(needed)
+  if (!value) return { pass: false, message: 'Enter a CIDR prefix such as /26.' }
+  if (!/^\d{1,2}$/.test(value) || Number(value) < 1 || Number(value) > 30) {
+    return { pass: false, message: 'Use a prefix between /1 and /30.' }
+  }
+  const p = Number(value)
+  if (p === right.prefix) {
+    return { pass: true, message: `/${p} (${right.mask}) gives 2${toSuperscript(right.hostBits)} − 2 = ${comma(right.usable)} usable hosts.` }
+  }
+  const given = usableHosts(p)
+  if (given < needed) {
+    return { pass: false, wrong: true, message: `/${p} only holds ${comma(given)} usable hosts. You need at least ${comma(needed)}.` }
+  }
+  return { pass: false, wrong: true, message: `/${p} holds ${comma(given)} usable hosts, which wastes addresses. A tighter prefix fits ${comma(needed)}.` }
+}

@@ -442,6 +442,47 @@ export function createMachine({ now = Date.now } = {}) {
     commit()
   }
 
+  function exportState() {
+    return {
+      files: files.exportFiles(),
+      processes: processes.map((p) => ({ ...p })),
+      firewall: {
+        enabled: firewall.enabled,
+        incoming: firewall.incoming,
+        rules: firewall.rules.map((r) => ({ ...r })),
+      },
+      scans: scans.map((s) => ({ ...s, hosts: s.hosts.map((h) => ({ ...h })), outputs: [...s.outputs] })),
+      ran: ran.map((words) => [...words]),
+    }
+  }
+
+  function importState(state) {
+    if (!state || typeof state !== 'object') return false
+    if (!files.importFiles(state.files)) return false
+    if (Array.isArray(state.processes)) {
+      processes.length = 0
+      for (const p of state.processes) processes.push({ ...p })
+    }
+    if (state.firewall && typeof state.firewall === 'object') {
+      firewall.enabled = Boolean(state.firewall.enabled)
+      firewall.incoming = state.firewall.incoming === 'allow' ? 'allow' : 'deny'
+      firewall.rules = Array.isArray(state.firewall.rules) ? state.firewall.rules.map((r) => ({ ...r })) : []
+    }
+    if (Array.isArray(state.scans)) {
+      scans.length = 0
+      for (const s of state.scans) scans.push({ ...s })
+    }
+    if (Array.isArray(state.ran)) {
+      ran.length = 0
+      for (const words of state.ran) if (Array.isArray(words)) ran.push([...words])
+    }
+    if (terminals[0]) {
+      print(terminals[0], 'Previous session restored. Background listeners must be restarted if needed.\n\n', 'muted')
+    }
+    commit()
+    return true
+  }
+
   const machine = {
     ...files,
     user: USER,
@@ -466,6 +507,8 @@ export function createMachine({ now = Date.now } = {}) {
     // What happened so far, for lab checks.
     scans: () => scans,
     ran: () => ran,
+    exportState,
+    importState,
     openTerminal,
     closeTerminal,
     run,

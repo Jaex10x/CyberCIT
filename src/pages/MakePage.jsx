@@ -10,6 +10,7 @@ import {
 } from '../lib/net/exercise.js'
 import { ROUTES } from '../routes.js'
 import { Missing } from '../Site.jsx'
+import { ShareButton } from './SharedPage.jsx'
 
 // Making an exercise: build the finished network, say what has to work, and choose
 // what is missing at the start. Without an account you can build one, but not save it.
@@ -139,14 +140,19 @@ function Maker({ draftKey, exercise }) {
             <textarea value={brief} maxLength={600} placeholder="Room 1 uses 192.168.1.0 /24, room 2 uses 192.168.2.0 /24." onChange={(e) => change({ brief: e.target.value })} />
           </label>
           <p className="maker-problem" role="alert">{message}</p>
+          <ShareButton
+            exercise={{ title, brief, net, goals, remove }}
+            disabled={Boolean(problem)}
+            onBlocked={() => setAsked(true)}
+          />
           {status === 'guest' ? (
             <>
-              <p>Exercises are saved in an account. This one waits here while you make one.</p>
+              <p>You can share this exercise right away with the link above, or save it in a free account.</p>
               <a className="button" href={ROUTES.signup}>Create a free account</a>
               <p><a className="link" href={ROUTES.login}>Log in</a></p>
             </>
           ) : status === 'off' ? (
-            <p>Accounts are not available right now. This browser keeps your work until you can save it.</p>
+            <p>Accounts are not available right now, so use the share link above to save or send this exercise.</p>
           ) : (
             <button type="submit" className="button" aria-disabled={busy}>
               {busy ? 'Saving…' : isNew ? 'Save and try it' : 'Save changes'}

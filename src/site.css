@@ -718,11 +718,132 @@ body:has(.header.is-auth) {
 }
 .drill {
   display: grid;
-  gap: 14px;
-  padding: 34px 36px 36px;
+  gap: 18px;
+  padding: 28px 34px 34px;
   border-radius: var(--radius-lg);
   background: var(--white);
   box-shadow: var(--lift);
+}
+.drill-form {
+  display: grid;
+  gap: 14px;
+}
+.drill-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--steel-dark);
+}
+.drill-modes button {
+  padding: 6px 12px;
+  border: 1px solid var(--steel-dark);
+  border-radius: var(--radius);
+  background: var(--slate);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.drill-modes button:hover {
+  border-color: var(--blue);
+  color: var(--blue-ink);
+}
+.drill-modes button[aria-selected='true'] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--white);
+}
+.drill-prompt {
+  font-size: 16px;
+  color: var(--text-muted);
+}
+.drill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+@media (max-width: 560px) {
+  .drill-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.drill-pair {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--slate);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.drill-pair-mask {
+  margin-top: 6px;
+  font-family: var(--font-text);
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.drill-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.drill-choices .button.is-choice-right {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+}
+.drill-choices .button.is-choice-wrong {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--white);
+}
+.drill-explain {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--slate);
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--navy);
+}
+.drill-streak {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.drill-intro {
+  display: grid;
+  gap: 20px;
+}
+.drill-ref {
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--lift);
+}
+.drill-ref summary {
+  font-weight: 650;
+  color: var(--blue-ink);
+  cursor: pointer;
+}
+.drill-ref table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.drill-ref th,
+.drill-ref td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--steel-dark);
+  text-align: left;
+}
+.drill-ref td code {
+  font-family: var(--font-mono);
+  font-size: 14px;
 }
 .drill-problem {
   margin-bottom: 6px;

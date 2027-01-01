@@ -1,41 +1,106 @@
 import { useEffect, useRef, useState } from 'react'
+import CheatSheet from '../components/CheatSheet.jsx'
 import FileManager from '../components/FileManager.jsx'
 import Icon from '../components/Icon.jsx'
 import { DesktopIcon, Taskbar, Window } from '../components/LinuxDesktop.jsx'
 import VirtualMachine from '../components/VirtualMachine.jsx'
 import { LAB_GUIDES } from '../data/labs.js'
 import { TRACKS } from '../data/tracks.js'
+import { read, write } from '../lib/storage.js'
 import { createMachine } from '../lib/vm/machine.js'
 import { markDone, useDone } from '../lib/progress.js'
 import { ROUTES } from '../routes.js'
 import './machine.css'
 
 // The simulated Linux machine (#/machine, or #/machine/:labId with a lab open). It fills
-// the screen: a boot log, then a desktop with a terminal, a file manager, and the lab
-// steps, which check the work. All labs share one machine. Class names start with lb-.
+// the screen: a boot log, then a desktop with a terminal, a file manager, a cheatsheet,
+// and the lab steps, which check the work. All labs share one machine. Class names start
+// with lb-.
 
-// The machine keeps running while the site is open. A page refresh starts a new one.
+const SESSION_KEY = 'cybercit.machineSession'
+const MODE_KEY = 'cybercit.labMode'
+
+// The machine keeps running while the site is open, and saves files, firewall, scans,
+// and lab steps in localStorage so a refresh does not erase a student's work.
 // `results` holds the latest check of each step: { [labId]: { [step]: { pass, message } } }.
 let nextKey = 1
-const newSession = (booted) => ({ key: nextKey++, machine: createMachine(), booted, steps: {}, results: {} })
+function createSession({ booted = false, restore = false } = {}) {
+  const machine = createMachine()
+  const savedState = restore ? read(SESSION_KEY) : null
+  let steps = {}
+  let results = {}
+  if (savedState?.machine && machine.importState(savedState.machine)) {
+    steps = savedState.steps && typeof savedState.steps === 'object' ? savedState.steps : {}
+    results = savedState.results && typeof savedState.results === 'object' ? savedState.results : {}
+    booted = true
+  }
+  return { key: nextKey++, machine, booted, steps, results }
+}
+
+function persistSession(session) {
+  write(SESSION_KEY, {
+    machine: session.machine.exportState(),
+    steps: session.steps,
+    results: session.results,
+  })
+}
+
 let saved = null
 
 const PLACES = {
   terminal: { left: '116px', top: '4%', width: 'min(58%, 860px)', height: '78%' },
   files: { left: '22%', top: '14%', width: 'min(46%, 620px)', height: '60%' },
+  cheatsheet: { left: '16%', top: '10%', width: 'min(50%, 640px)', height: '68%' },
   steps: { left: 'calc(100% - min(37%, 480px) - 20px)', top: '4%', width: 'min(37%, 480px)', height: '90%' },
 }
 
 export default function MachinePage({ id }) {
   const labId = Object.hasOwn(LAB_GUIDES, id) ? id : null
-  const [session, setSession] = useState(() => (saved ??= newSession(false)))
-  const [open, setOpen] = useState({ terminal: true, files: false, steps: true })
+  const [session, setSession] = useState(() => (saved ??= createSession({ restore: true })))
+  const [open, setOpen] = useState({ terminal: true, files: false, cheatsheet: false, steps: true })
+  const [labMode, setLabMode] = useState(() => (read(MODE_KEY) === 'challenge' ? 'challenge' : 'guided'))
   // Small screens show one window at a time. The steps come first there.
   const [small] = useState(() => window.matchMedia('(max-width: 860px)').matches)
-  const [stack, setStack] = useState(['files', 'terminal', 'steps']) // the last one is on top
+  const [stack, setStack] = useState(['files', 'cheatsheet', 'terminal', 'steps']) // the last one is on top
   const { machine, booted } = session
 
-  const update = (changes) => setSession((s) => (saved = { ...s, ...changes }))
+  const update = (changes) =>
+    setSession((s) => {
+      const next = { ...s, ...changes }
+      saved = next
+      persistSession(next)
+      return next
+    })
+
+  // Save whenever the machine changes (commands, files, scans, firewall, nano saves).
+  useEffect(() => {
+    const saveNow = () => persistSession(saved ?? session)
+    const unsubscribe = machine.subscribe(saveNow)
+    const warn = (e) => {
+      const busy = machine.getSnapshot().terminals.some((t) => t.foreground)
+      if (!busy) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('beforeunload', warn)
+    }
+  }, [machine, session])
+
+  const changeMode = (next) => {
+    setLabMode(next)
+    write(MODE_KEY, next)
+  }
+
+  const resetMachine = () => {
+    write(SESSION_KEY, null)
+    const fresh = createSession({ booted: false, restore: false })
+    saved = fresh
+    setSession(fresh)
+  }
+
   const raise = (name) => setStack((s) => (s.at(-1) === name ? s : [...s.filter((n) => n !== name), name]))
   const show = (name) => {
     setOpen((o) => ({ ...o, [name]: true }))
@@ -55,6 +120,7 @@ export default function MachinePage({ id }) {
   const windows = [
     { id: 'terminal', icon: 'terminal', label: 'Terminal' },
     { id: 'files', icon: 'folder', label: 'Files' },
+    { id: 'cheatsheet', icon: 'bookOpen', label: 'Cheatsheet' },
     { id: 'steps', icon: 'clipboardList', label: 'Labs' },
   ].map((w) => ({
     ...w,
@@ -84,11 +150,14 @@ export default function MachinePage({ id }) {
                 machine={machine}
                 title="Terminal of the practice machine"
                 autoFocus={!small}
-                actions={<ResetButton onReset={() => setSession(() => (saved = newSession(false)))} />}
+                actions={<ResetButton onReset={resetMachine} />}
               />
             </Window>
             <Window {...frame('files', 'Files')}>
               <FileManager key={session.key} machine={machine} />
+            </Window>
+            <Window {...frame('cheatsheet', 'Cheatsheet')}>
+              <CheatSheet />
             </Window>
             <Window {...frame('steps', labId ? LAB_GUIDES[labId].title : 'Labs')}>
               <div className="lb-guide-body">
@@ -97,6 +166,8 @@ export default function MachinePage({ id }) {
                     key={`${session.key}${labId}`}
                     labId={labId}
                     machine={machine}
+                    mode={labMode}
+                    onMode={changeMode}
                     step={session.steps[labId] ?? 0}
                     results={session.results[labId] ?? {}}
                     onStep={(step) => update({ steps: { ...session.steps, [labId]: step } })}
@@ -179,10 +250,11 @@ function LabList() {
   )
 }
 
-function Guide({ labId, machine, step, results, onStep, onResults }) {
+function Guide({ labId, machine, mode, onMode, step, results, onStep, onResults }) {
   const guide = LAB_GUIDES[labId]
   const { steps } = guide
   const finished = isFinished(steps, results)
+  const challenge = mode === 'challenge'
 
   // Put the keyboard and screen reader on a step when it opens, not on page load.
   const heading = useRef(null)
@@ -202,7 +274,26 @@ function Guide({ labId, machine, step, results, onStep, onResults }) {
 
   return (
     <>
-      <a className="lb-all" href={ROUTES.machine}>All labs</a>
+      <div className="lb-top-row">
+        <a className="lb-all" href={ROUTES.machine}>All labs</a>
+        <div className="lb-mode" role="group" aria-label="Lab mode">
+          <button
+            type="button"
+            aria-pressed={!challenge}
+            onClick={() => onMode('guided')}
+          >
+            Guided
+          </button>
+          <button
+            type="button"
+            aria-pressed={challenge}
+            onClick={() => onMode('challenge')}
+          >
+            <Icon name="eyeOff" size={14} />
+            Challenge
+          </button>
+        </div>
+      </div>
       <StepNav steps={steps} step={step} results={results} onSelect={onStep} />
       {step === 0 && <p className="lb-p lb-intro">{guide.summary}</p>}
       {step < steps.length ? (
@@ -211,6 +302,7 @@ function Guide({ labId, machine, step, results, onStep, onResults }) {
           step={steps[step]}
           number={step + 1}
           total={steps.length}
+          challenge={challenge}
           result={results[step]}
           headingRef={heading}
           onCheck={check}
@@ -218,7 +310,7 @@ function Guide({ labId, machine, step, results, onStep, onResults }) {
           onNext={() => onStep(step + 1)}
         />
       ) : (
-        <Summary guide={guide} results={results} finished={finished} headingRef={heading} onSelect={onStep} />
+        <Summary guide={guide} results={results} finished={finished} challenge={challenge} headingRef={heading} onSelect={onStep} />
       )}
     </>
   )
@@ -259,18 +351,28 @@ function StepNav({ steps, step, results, onSelect }) {
   )
 }
 
-function Step({ step, number, total, result, headingRef, onCheck, onBack, onNext }) {
+function Step({ step, number, total, challenge, result, headingRef, onCheck, onBack, onNext }) {
+  const hiddenCount = challenge ? step.blocks.filter((b) => b.type === 'command' || b.type === 'output').length : 0
   return (
     <article className="lb-step" aria-labelledby="lb-step-title">
       <p className="lb-count">
-        Step {number} of {total}
+        Step {number} of {total}{challenge && ' · Challenge mode'}
       </p>
       <h2 id="lb-step-title" ref={headingRef} tabIndex={-1} className="lb-step-title">
         {step.title}
       </h2>
 
+      {challenge && hiddenCount > 0 && (
+        <aside className="lb-challenge-banner">
+          <Icon name="eyeOff" size={16} />
+          <p>
+            Commands and sample output are hidden in Challenge mode. Open the <strong>Cheatsheet</strong> on the desktop if you need a reminder, or switch back to <strong>Guided</strong>.
+          </p>
+        </aside>
+      )}
+
       {step.blocks.map((b, i) => (
-        <Block key={i} block={b} />
+        <Block key={i} block={b} challenge={challenge} />
       ))}
 
       <details className="lb-hint">
@@ -319,14 +421,14 @@ function Result({ name, result }) {
   )
 }
 
-function Summary({ guide, results, finished, headingRef, onSelect }) {
+function Summary({ guide, results, finished, challenge, headingRef, onSelect }) {
   const topic = TRACKS.find((t) => t.id === guide.track)
   const graded = guide.steps.map((s, i) => ({ ...s, index: i })).filter((s) => s.testCase)
   const left = graded.filter((s) => !results[s.index]?.pass)
   return (
     <article className="lb-step" aria-labelledby="lb-step-title">
-            <h2 id="lb-step-title" ref={headingRef} tabIndex={-1} className="lb-step-title">
-        {finished ? 'Lab finished' : 'Almost there'}
+      <h2 id="lb-step-title" ref={headingRef} tabIndex={-1} className="lb-step-title">
+        {finished ? (challenge ? 'Lab finished in Challenge mode' : 'Lab finished') : 'Almost there'}
       </h2>
       <p className="lb-p">
         {finished
@@ -368,13 +470,15 @@ function Summary({ guide, results, finished, headingRef, onSelect }) {
   )
 }
 
-function Block({ block: b }) {
+function Block({ block: b, challenge = false }) {
   switch (b.type) {
     case 'p':
       return <p className="lb-p">{b.text}</p>
     case 'command':
+      if (challenge) return null
       return <Command text={b.text} terminal={b.terminal} />
     case 'output':
+      if (challenge) return null
       return (
         <pre className="lb-output" aria-label="Example output" tabIndex={0}>
           {b.text}

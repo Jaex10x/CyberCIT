@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { explain, gradeHosts, gradeMask, octetsOf, prefixToMask, usableHosts } from '../src/lib/subnet.js'
+import {
+  explain,
+  gradeHosts,
+  gradeIp,
+  gradeMask,
+  gradePrefix,
+  gradeSameSubnet,
+  octetsOf,
+  prefixToMask,
+  sameSubnet,
+  subnetRange,
+  usableHosts,
+  vlsmFor,
+} from '../src/lib/subnet.js'
 
 test('only a well written wrong answer counts as wrong', () => {
   for (const input of ['', '  ', 'abc', '255.255.255', '255.255.255.300']) {
@@ -66,4 +79,52 @@ test('every prefix of the drill ends at the right number', () => {
   for (let prefix = 22; prefix <= 30; prefix++) {
     assert.ok(explain(prefix)[2].text.endsWith(`= ${usableHosts(prefix).toLocaleString('en-US')}.`))
   }
+})
+
+test('subnetRange computes network, usable bounds, broadcast, and block size', () => {
+  assert.deepEqual(subnetRange('192.168.10.77', 26), {
+    network: '192.168.10.64',
+    first: '192.168.10.65',
+    last: '192.168.10.126',
+    broadcast: '192.168.10.127',
+    blockSize: 64,
+    usable: 62,
+  })
+  assert.deepEqual(subnetRange('10.0.0.5', 30), {
+    network: '10.0.0.4',
+    first: '10.0.0.5',
+    last: '10.0.0.6',
+    broadcast: '10.0.0.7',
+    blockSize: 4,
+    usable: 2,
+  })
+  assert.equal(subnetRange('bad', 24), null)
+})
+
+test('gradeIp distinguishes empty, malformed, wrong, and right answers', () => {
+  assert.equal(gradeIp('', '192.168.1.0', 'Network ID').wrong, undefined)
+  assert.equal(gradeIp('nope', '192.168.1.0', 'Network ID').wrong, undefined)
+  assert.equal(gradeIp('192.168.1.64', '192.168.1.0', 'Network ID').wrong, true)
+  assert.equal(gradeIp('192.168.1.0', '192.168.1.0', 'Network ID').pass, true)
+})
+
+test('sameSubnet and gradeSameSubnet check subnet membership accurately', () => {
+  assert.equal(sameSubnet('192.168.1.65', '192.168.1.120', 26), true)
+  assert.equal(sameSubnet('192.168.1.62', '192.168.1.65', 26), false)
+  assert.equal(gradeSameSubnet('yes', '192.168.1.65', '192.168.1.120', 26).pass, true)
+  assert.equal(gradeSameSubnet('no', '192.168.1.65', '192.168.1.120', 26).wrong, true)
+  assert.match(gradeSameSubnet('yes', '192.168.1.62', '192.168.1.65', 26).message, /192\.168\.1\.0\/26.*192\.168\.1\.64\/26/)
+})
+
+test('vlsmFor and gradePrefix pick the tightest prefix', () => {
+  assert.equal(vlsmFor(2).prefix, 30)
+  assert.equal(vlsmFor(50).prefix, 26)
+  assert.equal(vlsmFor(62).prefix, 26)
+  assert.equal(vlsmFor(63).prefix, 25)
+  assert.equal(vlsmFor(300).prefix, 23)
+  assert.equal(gradePrefix('/26', 50).pass, true)
+  assert.equal(gradePrefix('26', 50).pass, true)
+  assert.match(gradePrefix('/27', 50).message, /only holds 30/)
+  assert.match(gradePrefix('/24', 50).message, /wastes addresses/)
+  assert.equal(gradePrefix('', 50).wrong, undefined)
 })
